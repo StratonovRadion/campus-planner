@@ -55,7 +55,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       onPress={() => onPress(task.id)}
       activeOpacity={0.7}
     >
-      {/* Кнопка статуса / Чекбокс */}
       <TouchableOpacity
         style={[
           styles.checkbox,
