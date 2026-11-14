@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,10 +7,19 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
-import { TaskPriority } from '../types/task';
+import { TaskPriority, TaskFormData } from '../types/task';
+import { useTheme } from '../context/ThemeContext';
+import {
+  getTaskDraft,
+  saveTaskDraft,
+  clearTaskDraft,
+} from '../storage/draftStorage';
 
 interface TaskFormProps {
-  onAddTask: (title: string, subject: string, priority: TaskPriority) => void;
+  initialValues?: TaskFormData;
+  onSubmit: (data: TaskFormData) => void;
+  submitButtonText?: string;
+  isEditing?: boolean;
 }
 
 const PRIORITIES: { key: TaskPriority; label: string }[] = [
@@ -19,13 +28,84 @@ const PRIORITIES: { key: TaskPriority; label: string }[] = [
   { key: 'high', label: 'Высокий' },
 ];
 
-export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
-  const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState('');
-  const [priority, setPriority] = useState<TaskPriority>('medium');
-  const [errors, setErrors] = useState<{ title?: string; subject?: string }>({});
+export const TaskForm: React.FC<TaskFormProps> = ({
+  initialValues,
+  onSubmit,
+  submitButtonText,
+  isEditing = false,
+}) => {
+  const { colors } = useTheme();
 
-  const handleSubmit = () => {
+  const [title, setTitle] = useState(initialValues?.title ?? '');
+  const [subject, setSubject] = useState(initialValues?.subject ?? '');
+  const [priority, setPriority] = useState<TaskPriority>(
+    initialValues?.priority ?? 'medium'
+  );
+  const [errors, setErrors] = useState<{ title?: string; subject?: string }>({});
+  const [isDraftLoaded, setIsDraftLoaded] = useState(isEditing);
+
+  // Проверка и предложение восстановить черновик для создания новой задачи (дополнительное задание)
+  useEffect(() => {
+    if (isEditing) return;
+
+    let isMounted = true;
+    async function checkDraft() {
+      try {
+        const draft = await getTaskDraft();
+        if (!isMounted) return;
+
+        if (draft && (draft.title.trim() || draft.subject.trim())) {
+          Alert.alert(
+            'Черновик задачи',
+            'Найден ранее сохранённый черновик. Хотите восстановить введённые данные?',
+            [
+              {
+                text: 'Удалить черновик',
+                style: 'destructive',
+                onPress: async () => {
+                  await clearTaskDraft();
+                  setIsDraftLoaded(true);
+                },
+              },
+              {
+                text: 'Восстановить',
+                onPress: () => {
+                  setTitle(draft.title);
+                  setSubject(draft.subject);
+                  setPriority(draft.priority);
+                  setIsDraftLoaded(true);
+                },
+              },
+            ]
+          );
+        } else {
+          setIsDraftLoaded(true);
+        }
+      } catch (err) {
+        console.error('Ошибка проверки черновика:', err);
+        setIsDraftLoaded(true);
+      }
+    }
+
+    checkDraft();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isEditing]);
+
+  // Автоматическое сохранение черновика при изменении данных (только в режиме создания)
+  useEffect(() => {
+    if (isEditing || !isDraftLoaded) return;
+
+    if (title.trim() || subject.trim()) {
+      saveTaskDraft({ title, subject, priority });
+    } else {
+      clearTaskDraft();
+    }
+  }, [title, subject, priority, isEditing, isDraftLoaded]);
+
+  const handleSubmit = async () => {
     const trimmedTitle = title.trim();
     const trimmedSubject = subject.trim();
 
@@ -41,27 +121,55 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      Alert.alert('Ошибка', 'Пожалуйста, заполните название задачи и предмет.');
+      Alert.alert('Ошибка', 'Пожалуйста, заполните обязательные поля: название и предмет.');
       return;
     }
 
-    onAddTask(trimmedTitle, trimmedSubject, priority);
+    // Если это создание новой задачи — удаляем черновик
+    if (!isEditing) {
+      await clearTaskDraft();
+    }
 
-    setTitle('');
-    setSubject('');
-    setPriority('medium');
-    setErrors({});
+    onSubmit({
+      title: trimmedTitle,
+      subject: trimmedSubject,
+      priority,
+    });
   };
 
+  const buttonText =
+    submitButtonText || (isEditing ? 'Сохранить изменения' : 'Создать задачу');
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.formTitle}>Новая задача</Text>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      <Text style={[styles.formTitle, { color: colors.text }]}>
+        {isEditing ? 'Редактирование задачи' : 'Параметры задачи'}
+      </Text>
+
+      {/* Поле названия */}
       <View style={styles.field}>
-        <Text style={styles.label}>Название задачи *</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          Название задачи *
+        </Text>
         <TextInput
-          style={[styles.input, errors.title && styles.inputError]}
-          placeholder="Например, Лабораторная работа №1"
-          placeholderTextColor="#888888"
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.inputBg,
+              borderColor: errors.title ? colors.danger : colors.border,
+              color: colors.text,
+            },
+          ]}
+          placeholder="Например, Лабораторная работа №2"
+          placeholderTextColor={colors.textSecondary}
           value={title}
           onChangeText={(text) => {
             setTitle(text);
@@ -70,15 +178,29 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
             }
           }}
         />
-        {errors.title && <Text style={styles.errorText}>{errors.title}</Text>}
+        {errors.title && (
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            {errors.title}
+          </Text>
+        )}
       </View>
 
+      {/* Поле предмета */}
       <View style={styles.field}>
-        <Text style={styles.label}>Предмет *</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          Предмет *
+        </Text>
         <TextInput
-          style={[styles.input, errors.subject && styles.inputError]}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.inputBg,
+              borderColor: errors.subject ? colors.danger : colors.border,
+              color: colors.text,
+            },
+          ]}
           placeholder="Например, Мобильная разработка"
-          placeholderTextColor="#888888"
+          placeholderTextColor={colors.textSecondary}
           value={subject}
           onChangeText={(text) => {
             setSubject(text);
@@ -87,11 +209,18 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
             }
           }}
         />
-        {errors.subject && <Text style={styles.errorText}>{errors.subject}</Text>}
+        {errors.subject && (
+          <Text style={[styles.errorText, { color: colors.danger }]}>
+            {errors.subject}
+          </Text>
+        )}
       </View>
 
+      {/* Приоритет */}
       <View style={styles.field}>
-        <Text style={styles.label}>Приоритет</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          Приоритет
+        </Text>
         <View style={styles.priorityRow}>
           {PRIORITIES.map((item) => {
             const isSelected = priority === item.key;
@@ -100,14 +229,23 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
                 key={item.key}
                 style={[
                   styles.priorityButton,
-                  isSelected && styles.priorityButtonSelected,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.primary
+                      : colors.filterInactiveBg,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
                 ]}
                 onPress={() => setPriority(item.key)}
+                activeOpacity={0.7}
               >
                 <Text
                   style={[
                     styles.priorityButtonText,
-                    isSelected && styles.priorityButtonTextSelected,
+                    {
+                      color: isSelected ? '#ffffff' : colors.text,
+                      fontWeight: isSelected ? 'bold' : 'normal',
+                    },
                   ]}
                 >
                   {item.label}
@@ -118,8 +256,13 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
         </View>
       </View>
 
-      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
-        <Text style={styles.submitButtonText}>Добавить задачу</Text>
+      {/* Кнопка отправки формы */}
+      <TouchableOpacity
+        style={[styles.submitButton, { backgroundColor: colors.primary }]}
+        onPress={handleSubmit}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.submitButtonText}>{buttonText}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -127,76 +270,54 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#dddddd',
     borderRadius: 6,
-    padding: 12,
+    padding: 14,
     marginBottom: 12,
   },
   formTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#111111',
+    marginBottom: 12,
   },
   field: {
-    marginBottom: 8,
+    marginBottom: 12,
   },
   label: {
-    fontSize: 12,
-    color: '#333333',
+    fontSize: 13,
     marginBottom: 4,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#cccccc',
     borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     fontSize: 14,
-    backgroundColor: '#ffffff',
-    color: '#111111',
-  },
-  inputError: {
-    borderColor: '#c62828',
   },
   errorText: {
-    color: '#c62828',
-    fontSize: 11,
-    marginTop: 2,
+    fontSize: 12,
+    marginTop: 3,
   },
   priorityRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
   },
   priorityButton: {
     flex: 1,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#cccccc',
     borderRadius: 4,
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-  },
-  priorityButtonSelected: {
-    backgroundColor: '#1976d2',
-    borderColor: '#1976d2',
+    justifyContent: 'center',
   },
   priorityButtonText: {
-    fontSize: 12,
-    color: '#333333',
-  },
-  priorityButtonTextSelected: {
-    color: '#ffffff',
-    fontWeight: 'bold',
+    fontSize: 13,
   },
   submitButton: {
-    backgroundColor: '#1976d2',
     borderRadius: 4,
-    paddingVertical: 9,
+    paddingVertical: 10,
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 6,
   },
   submitButtonText: {
     color: '#ffffff',

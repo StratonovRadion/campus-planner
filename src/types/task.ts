@@ -9,3 +9,9 @@ export interface Task {
 }
 
 export type FilterType = 'all' | 'active' | 'completed';
+
+export interface TaskFormData {
+  title: string;
+  subject: string;
+  priority: TaskPriority;
+}
