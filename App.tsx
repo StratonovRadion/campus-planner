@@ -58,19 +58,18 @@ export default function App() {
   const [filter, setFilter] = useState<FilterType>('all');
   const [isFormVisible, setIsFormVisible] = useState<boolean>(true);
 
-  // Вычисляемая статистика из массива tasks (не хранится в отдельном состоянии)
+  // Вычисляемая статистика
   const totalCount = tasks.length;
   const completedCount = tasks.filter((task) => task.isCompleted).length;
   const activeCount = totalCount - completedCount;
 
-  // Фильтрация задач
+  // Фильтрация
   const filteredTasks = tasks.filter((task) => {
     if (filter === 'active') return !task.isCompleted;
     if (filter === 'completed') return task.isCompleted;
     return true;
   });
 
-  // Переключение статуса выполнения
   const handleToggleStatus = (id: string) => {
     setTasks((prevTasks) =>
       prevTasks.map((task) =>
@@ -79,12 +78,10 @@ export default function App() {
     );
   };
 
-  // Удаление задачи
   const handleDeleteTask = (id: string) => {
     setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
   };
 
-  // Добавление новой задачи
   const handleAddTask = (
     title: string,
     subject: string,
@@ -101,63 +98,43 @@ export default function App() {
   };
 
   const renderHeader = () => (
-    <View style={styles.headerContainer}>
-      {/* Шапка приложения */}
-      <View style={styles.appHeader}>
-        <View>
-          <Text style={styles.appTitle}>Campus Planner</Text>
-          <Text style={styles.appSubtitle}>Планировщик учебных задач</Text>
-        </View>
+    <View style={styles.header}>
+      {/* Заголовок и кнопка формы */}
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>Campus Planner</Text>
         <TouchableOpacity
-          style={[
-            styles.toggleFormButton,
-            isFormVisible && styles.toggleFormButtonActive,
-          ]}
+          style={styles.toggleButton}
           onPress={() => setIsFormVisible((prev) => !prev)}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={isFormVisible ? 'Скрыть форму' : 'Добавить задачу'}
         >
-          <Text
-            style={[
-              styles.toggleFormButtonText,
-              isFormVisible && styles.toggleFormButtonTextActive,
-            ]}
-          >
-            {isFormVisible ? '✕ Скрыть форму' : '+ Новая задача'}
+          <Text style={styles.toggleButtonText}>
+            {isFormVisible ? 'Скрыть форму' : '+ Новая задача'}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Краткая статистика (всегда считается по всем задачам) */}
-      <View style={styles.statsContainer}>
-        <View style={[styles.statCard, styles.statCardTotal]}>
+      {/* Статистика */}
+      <View style={styles.statsRow}>
+        <View style={styles.statBox}>
           <Text style={styles.statNumber}>{totalCount}</Text>
-          <Text style={styles.statLabel}>Всего задач</Text>
+          <Text style={styles.statLabel}>Всего</Text>
         </View>
-
-        <View style={[styles.statCard, styles.statCardActive]}>
-          <Text style={[styles.statNumber, styles.statNumberActive]}>
-            {activeCount}
-          </Text>
-          <Text style={styles.statLabel}>В процессе</Text>
+        <View style={styles.statBox}>
+          <Text style={styles.statNumber}>{activeCount}</Text>
+          <Text style={styles.statLabel}>Активные</Text>
         </View>
-
-        <View style={[styles.statCard, styles.statCardCompleted]}>
-          <Text style={[styles.statNumber, styles.statNumberCompleted]}>
-            {completedCount}
-          </Text>
-          <Text style={styles.statLabel}>Выполнено</Text>
+        <View style={styles.statBox}>
+          <Text style={styles.statNumber}>{completedCount}</Text>
+          <Text style={styles.statLabel}>Выполненные</Text>
         </View>
       </View>
 
-      {/* Форма создания задачи (при нажатии кнопки можно скрыть/раскрыть) */}
+      {/* Форма создания задачи */}
       {isFormVisible && <TaskForm onAddTask={handleAddTask} />}
 
-      {/* Фильтры списка: Все / Активные / Выполненные (дополнительное задание) */}
+      {/* Фильтры */}
       <View style={styles.filterSection}>
-        <Text style={styles.sectionHeading}>
-          Список задач ({filteredTasks.length})
+        <Text style={styles.sectionTitle}>
+          Задачи ({filteredTasks.length})
         </Text>
         <View style={styles.filterRow}>
           <TouchableOpacity
@@ -166,7 +143,6 @@ export default function App() {
               filter === 'all' && styles.filterButtonActive,
             ]}
             onPress={() => setFilter('all')}
-            activeOpacity={0.7}
           >
             <Text
               style={[
@@ -184,7 +160,6 @@ export default function App() {
               filter === 'active' && styles.filterButtonActive,
             ]}
             onPress={() => setFilter('active')}
-            activeOpacity={0.7}
           >
             <Text
               style={[
@@ -202,7 +177,6 @@ export default function App() {
               filter === 'completed' && styles.filterButtonActive,
             ]}
             onPress={() => setFilter('completed')}
-            activeOpacity={0.7}
           >
             <Text
               style={[
@@ -218,26 +192,11 @@ export default function App() {
     </View>
   );
 
-  const renderEmptyComponent = () => {
-    let emptyTitle = 'Список пока пуст';
-    let emptySubtitle = 'Добавьте первую задачу через форму выше';
-
-    if (filter === 'active' && totalCount > 0) {
-      emptyTitle = 'Все задачи выполнены!';
-      emptySubtitle = 'Отличная работа, активных задач нет';
-    } else if (filter === 'completed' && totalCount > 0) {
-      emptyTitle = 'Нет выполненных задач';
-      emptySubtitle = 'Отметьте завершённые задачи в списке';
-    }
-
-    return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>📝</Text>
-        <Text style={styles.emptyTitle}>{emptyTitle}</Text>
-        <Text style={styles.emptySubtitle}>{emptySubtitle}</Text>
-      </View>
-    );
-  };
+  const renderEmpty = () => (
+    <View style={styles.emptyContainer}>
+      <Text style={styles.emptyText}>Список пока пуст</Text>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -257,7 +216,7 @@ export default function App() {
             />
           )}
           ListHeaderComponent={renderHeader}
-          ListEmptyComponent={renderEmptyComponent}
+          ListEmptyComponent={renderEmpty}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -270,160 +229,110 @@ export default function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#ffffff',
     paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
   },
   keyboardContainer: {
     flex: 1,
   },
   listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 32,
+    padding: 12,
   },
-  headerContainer: {
-    paddingTop: 12,
-    paddingBottom: 8,
+  header: {
+    marginBottom: 8,
   },
-  appHeader: {
+  titleRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
-    flexWrap: 'wrap',
-    gap: 8,
+    alignItems: 'center',
+    marginBottom: 10,
   },
-  appTitle: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#111827',
+  title: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#111111',
   },
-  appSubtitle: {
-    fontSize: 13,
-    color: '#6B7280',
-    marginTop: 2,
+  toggleButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#1976d2',
+    borderRadius: 4,
   },
-  toggleFormButton: {
-    backgroundColor: '#2563EB',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  toggleFormButtonActive: {
-    backgroundColor: '#E5E7EB',
-  },
-  toggleFormButtonText: {
-    color: '#FFFFFF',
+  toggleButtonText: {
+    color: '#1976d2',
     fontSize: 13,
     fontWeight: '600',
   },
-  toggleFormButtonTextActive: {
-    color: '#374151',
-  },
-  statsContainer: {
+  statsRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 16,
+    gap: 8,
+    marginBottom: 12,
   },
-  statCard: {
+  statBox: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  statCardTotal: {
-    borderTopWidth: 3,
-    borderTopColor: '#3B82F6',
-  },
-  statCardActive: {
-    borderTopWidth: 3,
-    borderTopColor: '#F59E0B',
-  },
-  statCardCompleted: {
-    borderTopWidth: 3,
-    borderTopColor: '#10B981',
+    borderColor: '#dddddd',
+    borderRadius: 6,
+    paddingVertical: 8,
+    alignItems: 'center',
+    backgroundColor: '#fafafa',
   },
   statNumber: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1F2937',
-  },
-  statNumberActive: {
-    color: '#D97706',
-  },
-  statNumberCompleted: {
-    color: '#059669',
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#111111',
   },
   statLabel: {
     fontSize: 11,
-    fontWeight: '500',
-    color: '#6B7280',
+    color: '#666666',
     marginTop: 2,
   },
   filterSection: {
-    marginBottom: 12,
+    marginBottom: 8,
   },
-  sectionHeading: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1F2937',
-    marginBottom: 10,
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#222222',
+    marginBottom: 6,
   },
   filterRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   filterButton: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: '#E5E7EB',
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#cccccc',
+    borderRadius: 4,
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#f5f5f5',
   },
   filterButtonActive: {
-    backgroundColor: '#1E40AF',
+    backgroundColor: '#1976d2',
+    borderColor: '#1976d2',
   },
   filterButtonText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#4B5563',
+    color: '#333333',
   },
   filterButtonTextActive: {
-    color: '#FFFFFF',
+    color: '#ffffff',
+    fontWeight: 'bold',
   },
   emptyContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingVertical: 36,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 24,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginTop: 8,
+    borderColor: '#dddddd',
+    borderRadius: 6,
+    alignItems: 'center',
+    backgroundColor: '#fafafa',
+    marginTop: 6,
   },
-  emptyIcon: {
-    fontSize: 40,
-    marginBottom: 10,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1F2937',
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: '#6B7280',
-    textAlign: 'center',
+  emptyText: {
+    fontSize: 14,
+    color: '#777777',
   },
 });

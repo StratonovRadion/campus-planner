@@ -13,10 +13,10 @@ interface TaskFormProps {
   onAddTask: (title: string, subject: string, priority: TaskPriority) => void;
 }
 
-const PRIORITIES: { key: TaskPriority; label: string; activeColor: string; activeBg: string }[] = [
-  { key: 'low', label: 'Низкий', activeColor: '#16A34A', activeBg: '#DCFCE7' },
-  { key: 'medium', label: 'Средний', activeColor: '#D97706', activeBg: '#FEF3C7' },
-  { key: 'high', label: 'Высокий', activeColor: '#DC2626', activeBg: '#FEE2E2' },
+const PRIORITIES: { key: TaskPriority; label: string }[] = [
+  { key: 'low', label: 'Низкий' },
+  { key: 'medium', label: 'Средний' },
+  { key: 'high', label: 'Высокий' },
 ];
 
 export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
@@ -41,95 +41,77 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      Alert.alert(
-        'Ошибка заполнения',
-        'Пожалуйста, заполните обязательные поля: название задачи и предмет.'
-      );
+      Alert.alert('Ошибка', 'Пожалуйста, заполните название задачи и предмет.');
       return;
     }
 
-    // Добавление задачи
     onAddTask(trimmedTitle, trimmedSubject, priority);
 
-    // Очистка формы
     setTitle('');
     setSubject('');
     setPriority('medium');
     setErrors({});
   };
 
-  const handleTitleChange = (text: string) => {
-    setTitle(text);
-    if (errors.title && text.trim()) {
-      setErrors((prev) => ({ ...prev, title: undefined }));
-    }
-  };
-
-  const handleSubjectChange = (text: string) => {
-    setSubject(text);
-    if (errors.subject && text.trim()) {
-      setErrors((prev) => ({ ...prev, subject: undefined }));
-    }
-  };
-
   return (
     <View style={styles.container}>
-      <Text style={styles.formTitle}>Новая учебная задача</Text>
+      <Text style={styles.formTitle}>Новая задача</Text>
 
       {/* Поле названия */}
-      <View style={styles.fieldGroup}>
+      <View style={styles.field}>
         <Text style={styles.label}>Название задачи *</Text>
         <TextInput
           style={[styles.input, errors.title && styles.inputError]}
-          placeholder="Например, Подготовить доклад к семинару"
-          placeholderTextColor="#9CA3AF"
+          placeholder="Например, Лабораторная работа №1"
+          placeholderTextColor="#888888"
           value={title}
-          onChangeText={handleTitleChange}
-          returnKeyType="next"
+          onChangeText={(text) => {
+            setTitle(text);
+            if (errors.title && text.trim()) {
+              setErrors((prev) => ({ ...prev, title: undefined }));
+            }
+          }}
         />
         {errors.title && <Text style={styles.errorText}>{errors.title}</Text>}
       </View>
 
       {/* Поле предмета */}
-      <View style={styles.fieldGroup}>
+      <View style={styles.field}>
         <Text style={styles.label}>Предмет *</Text>
         <TextInput
           style={[styles.input, errors.subject && styles.inputError]}
-          placeholder="Например, Информатика"
-          placeholderTextColor="#9CA3AF"
+          placeholder="Например, Мобильная разработка"
+          placeholderTextColor="#888888"
           value={subject}
-          onChangeText={handleSubjectChange}
-          returnKeyType="done"
+          onChangeText={(text) => {
+            setSubject(text);
+            if (errors.subject && text.trim()) {
+              setErrors((prev) => ({ ...prev, subject: undefined }));
+            }
+          }}
         />
         {errors.subject && <Text style={styles.errorText}>{errors.subject}</Text>}
       </View>
 
       {/* Выбор приоритета */}
-      <View style={styles.fieldGroup}>
+      <View style={styles.field}>
         <Text style={styles.label}>Приоритет</Text>
-        <View style={styles.prioritySelector}>
+        <View style={styles.priorityRow}>
           {PRIORITIES.map((item) => {
             const isSelected = priority === item.key;
             return (
               <TouchableOpacity
                 key={item.key}
                 style={[
-                  styles.priorityOption,
-                  isSelected && {
-                    backgroundColor: item.activeBg,
-                    borderColor: item.activeColor,
-                  },
+                  styles.priorityButton,
+                  isSelected && styles.priorityButtonSelected,
                 ]}
                 onPress={() => setPriority(item.key)}
-                activeOpacity={0.7}
               >
                 <Text
                   style={[
-                    styles.priorityOptionText,
-                    isSelected && {
-                      color: item.activeColor,
-                      fontWeight: '700',
-                    },
+                    styles.priorityButtonText,
+                    isSelected && styles.priorityButtonTextSelected,
                   ]}
                 >
                   {item.label}
@@ -141,13 +123,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
       </View>
 
       {/* Кнопка добавления */}
-      <TouchableOpacity
-        style={styles.submitButton}
-        onPress={handleSubmit}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-      >
-        <Text style={styles.submitButtonText}>+ Добавить задачу</Text>
+      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+        <Text style={styles.submitButtonText}>Добавить задачу</Text>
       </TouchableOpacity>
     </View>
   );
@@ -155,83 +132,80 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
+    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  formTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
-    marginBottom: 14,
-  },
-  fieldGroup: {
+    borderColor: '#dddddd',
+    borderRadius: 6,
+    padding: 12,
     marginBottom: 12,
   },
+  formTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    color: '#111111',
+  },
+  field: {
+    marginBottom: 8,
+  },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 6,
+    fontSize: 12,
+    color: '#333333',
+    marginBottom: 4,
   },
   input: {
-    backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: '#111827',
+    borderColor: '#cccccc',
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    fontSize: 14,
+    backgroundColor: '#ffffff',
+    color: '#111111',
   },
   inputError: {
-    borderColor: '#EF4444',
-    backgroundColor: '#FEF2F2',
+    borderColor: '#c62828',
   },
   errorText: {
-    color: '#EF4444',
-    fontSize: 12,
-    marginTop: 4,
-    fontWeight: '500',
+    color: '#c62828',
+    fontSize: 11,
+    marginTop: 2,
   },
-  prioritySelector: {
+  priorityRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
-  priorityOption: {
+  priorityButton: {
     flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
+    paddingVertical: 6,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F9FAFB',
+    borderColor: '#cccccc',
+    borderRadius: 4,
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
   },
-  priorityOptionText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#4B5563',
+  priorityButtonSelected: {
+    backgroundColor: '#1976d2',
+    borderColor: '#1976d2',
+  },
+  priorityButtonText: {
+    fontSize: 12,
+    color: '#333333',
+  },
+  priorityButtonTextSelected: {
+    color: '#ffffff',
+    fontWeight: 'bold',
   },
   submitButton: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 13,
-    borderRadius: 10,
+    backgroundColor: '#1976d2',
+    borderRadius: 4,
+    paddingVertical: 9,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
+    marginTop: 4,
   },
   submitButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
   },
 });
