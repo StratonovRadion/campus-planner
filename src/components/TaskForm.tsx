@@ -56,8 +56,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
   return (
     <View style={styles.container}>
       <Text style={styles.formTitle}>Новая задача</Text>
-
-      {/* Поле названия */}
       <View style={styles.field}>
         <Text style={styles.label}>Название задачи *</Text>
         <TextInput
@@ -75,7 +73,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
         {errors.title && <Text style={styles.errorText}>{errors.title}</Text>}
       </View>
 
-      {/* Поле предмета */}
       <View style={styles.field}>
         <Text style={styles.label}>Предмет *</Text>
         <TextInput
@@ -93,7 +90,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
         {errors.subject && <Text style={styles.errorText}>{errors.subject}</Text>}
       </View>
 
-      {/* Выбор приоритета */}
       <View style={styles.field}>
         <Text style={styles.label}>Приоритет</Text>
         <View style={styles.priorityRow}>
@@ -122,7 +118,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({ onAddTask }) => {
         </View>
       </View>
 
-      {/* Кнопка добавления */}
       <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
         <Text style={styles.submitButtonText}>Добавить задачу</Text>
       </TouchableOpacity>

@@ -58,12 +58,12 @@ export default function App() {
   const [filter, setFilter] = useState<FilterType>('all');
   const [isFormVisible, setIsFormVisible] = useState<boolean>(true);
 
-  // Вычисляемая статистика
+  
   const totalCount = tasks.length;
   const completedCount = tasks.filter((task) => task.isCompleted).length;
   const activeCount = totalCount - completedCount;
 
-  // Фильтрация
+  
   const filteredTasks = tasks.filter((task) => {
     if (filter === 'active') return !task.isCompleted;
     if (filter === 'completed') return task.isCompleted;
@@ -99,7 +99,7 @@ export default function App() {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      {/* Заголовок и кнопка формы */}
+      
       <View style={styles.titleRow}>
         <Text style={styles.title}>Campus Planner</Text>
         <TouchableOpacity
@@ -112,7 +112,7 @@ export default function App() {
         </TouchableOpacity>
       </View>
 
-      {/* Статистика */}
+      
       <View style={styles.statsRow}>
         <View style={styles.statBox}>
           <Text style={styles.statNumber}>{totalCount}</Text>
@@ -128,10 +128,10 @@ export default function App() {
         </View>
       </View>
 
-      {/* Форма создания задачи */}
+      
       {isFormVisible && <TaskForm onAddTask={handleAddTask} />}
 
-      {/* Фильтры */}
+      
       <View style={styles.filterSection}>
         <Text style={styles.sectionTitle}>
           Задачи ({filteredTasks.length})

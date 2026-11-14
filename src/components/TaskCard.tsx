@@ -1,4 +1,5 @@
 import React from 'react';
+
 import {
   StyleSheet,
   Text,
@@ -6,6 +7,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+
 import { Task, TaskPriority } from '../types/task';
 
 interface TaskCardProps {
@@ -38,15 +40,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
   return (
     <View style={[styles.card, task.isCompleted && styles.cardCompleted]}>
-      {/* Кнопка статуса / Чекбокс */}
       <TouchableOpacity
         style={[styles.checkbox, task.isCompleted && styles.checkboxCompleted]}
         onPress={() => onToggleStatus(task.id)}
       >
         {task.isCompleted && <Text style={styles.checkmark}>✓</Text>}
       </TouchableOpacity>
-
-      {/* Информация о задаче */}
       <View style={styles.info}>
         <Text
           style={[styles.title, task.isCompleted && styles.titleCompleted]}
@@ -58,8 +57,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           Предмет: {task.subject} | Приоритет: {PRIORITY_LABELS[task.priority]}
         </Text>
       </View>
-
-      {/* Кнопка удаления */}
       <TouchableOpacity
         style={styles.deleteButton}
         onPress={handleDeletePress}
