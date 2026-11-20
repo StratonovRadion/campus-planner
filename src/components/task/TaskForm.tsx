@@ -11,6 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { spacing } from '../../theme/spacing';
 import { AppInput } from '../ui/AppInput';
 import { AppButton } from '../ui/AppButton';
+import { DatePickerModal } from '../ui/DatePickerModal';
 import {
   getTaskDraft,
   saveTaskDraft,
@@ -29,6 +30,13 @@ const PRIORITIES: { key: TaskPriority; label: string }[] = [
   { key: 'medium', label: 'Средний' },
   { key: 'high', label: 'Высокий' },
 ];
+
+const formatYMD = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
 
 export const TaskForm: React.FC<TaskFormProps> = ({
   initialValues,
@@ -50,6 +58,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     dueDate?: string;
   }>({});
   const [isDraftLoaded, setIsDraftLoaded] = useState(isEditing);
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
 
   // Восстановление черновика при создании новой задачи
   useEffect(() => {
@@ -163,6 +172,15 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     });
   };
 
+  const setPresetDate = (daysOffset: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysOffset);
+    setDueDate(formatYMD(d));
+    if (errors.dueDate) {
+      setErrors((prev) => ({ ...prev, dueDate: undefined }));
+    }
+  };
+
   const buttonText =
     submitButtonText || (isEditing ? 'Сохранить изменения' : 'Создать задачу');
 
@@ -208,7 +226,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         error={errors.subject}
       />
 
-      {/* Срок сдачи (dueDate) с использованием AppInput */}
+      {/* Срок сдачи (dueDate) с вводом текста и кнопкой выбора из календаря */}
       <AppInput
         label="Срок сдачи (необязательно)"
         placeholder="ГГГГ-ММ-ДД, например 2026-12-01"
@@ -220,7 +238,76 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           }
         }}
         error={errors.dueDate}
-        hint="Формат: ГГГГ-ММ-ДД"
+        hint="Введите дату вручную или нажмите на календарь"
+        rightAccessory={
+          <TouchableOpacity
+            style={styles.calendarIconButton}
+            onPress={() => setIsCalendarVisible(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Открыть календарь для выбора даты"
+          >
+            <Text style={styles.calendarIconEmoji}>📅</Text>
+          </TouchableOpacity>
+        }
+      />
+
+      {/* Быстрые чипы для быстрого выбора дедлайна */}
+      <View style={styles.quickDateRow}>
+        <TouchableOpacity
+          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          onPress={() => setIsCalendarVisible(true)}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.quickDateText, { color: colors.primary }]}>📅 Календарь</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          onPress={() => setPresetDate(0)}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.quickDateText, { color: colors.text }]}>Сегодня</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          onPress={() => setPresetDate(1)}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.quickDateText, { color: colors.text }]}>Завтра</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          onPress={() => setPresetDate(7)}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.quickDateText, { color: colors.text }]}>+1 неделя</Text>
+        </TouchableOpacity>
+
+        {dueDate ? (
+          <TouchableOpacity
+            style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+            onPress={() => setDueDate('')}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.quickDateText, { color: colors.danger }]}>✕</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Модальное окно календаря */}
+      <DatePickerModal
+        visible={isCalendarVisible}
+        selectedDate={dueDate}
+        onClose={() => setIsCalendarVisible(false)}
+        onSelectDate={(newDate) => {
+          setDueDate(newDate);
+          if (errors.dueDate) {
+            setErrors((prev) => ({ ...prev, dueDate: undefined }));
+          }
+        }}
       />
 
       {/* Выбор приоритета */}
@@ -312,5 +399,32 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: spacing.sm,
+  },
+  calendarIconButton: {
+    padding: spacing.xs,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  calendarIconEmoji: {
+    fontSize: 18,
+  },
+  quickDateRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+    marginTop: -spacing.xs,
+    marginBottom: spacing.md,
+  },
+  quickDateChip: {
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickDateText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
 });
