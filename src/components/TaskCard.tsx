@@ -70,7 +70,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         {task.isCompleted && <Text style={styles.checkmark}>✓</Text>}
       </TouchableOpacity>
 
-      {/* Информация о задаче */}
+      
       <View style={styles.info}>
         <Text
           style={[
@@ -87,7 +87,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         </Text>
       </View>
 
-      {/* Кнопка удаления */}
+      
       {onDelete && (
         <TouchableOpacity
           style={styles.deleteButton}

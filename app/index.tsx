@@ -42,7 +42,7 @@ export default function HomeScreen() {
 
   const renderHeader = () => (
     <View style={styles.header}>
-      {/* Кнопка добавления задачи */}
+
       <TouchableOpacity
         style={[styles.addButton, { backgroundColor: colors.primary }]}
         onPress={handleAddNewPress}
@@ -52,7 +52,7 @@ export default function HomeScreen() {
         <Text style={styles.addButtonText}>+ Создать задачу</Text>
       </TouchableOpacity>
 
-      {/* Статистика */}
+
       <View style={styles.statsRow}>
         <View
           style={[
@@ -97,7 +97,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Фильтры */}
+
       <View style={styles.filterSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
           Список задач ({filteredTasks.length})

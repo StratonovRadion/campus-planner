@@ -44,7 +44,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   const [errors, setErrors] = useState<{ title?: string; subject?: string }>({});
   const [isDraftLoaded, setIsDraftLoaded] = useState(isEditing);
 
-  // Проверка и предложение восстановить черновик для создания новой задачи (дополнительное задание)
+ 
   useEffect(() => {
     if (isEditing) return;
 
@@ -94,7 +94,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     };
   }, [isEditing]);
 
-  // Автоматическое сохранение черновика при изменении данных (только в режиме создания)
   useEffect(() => {
     if (isEditing || !isDraftLoaded) return;
 
@@ -125,7 +124,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       return;
     }
 
-    // Если это создание новой задачи — удаляем черновик
+  
     if (!isEditing) {
       await clearTaskDraft();
     }
@@ -154,7 +153,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         {isEditing ? 'Редактирование задачи' : 'Параметры задачи'}
       </Text>
 
-      {/* Поле названия */}
+      
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>
           Название задачи *
@@ -185,7 +184,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         )}
       </View>
 
-      {/* Поле предмета */}
+     
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>
           Предмет *
@@ -216,7 +215,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         )}
       </View>
 
-      {/* Приоритет */}
+     
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>
           Приоритет
@@ -256,7 +255,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         </View>
       </View>
 
-      {/* Кнопка отправки формы */}
+      
       <TouchableOpacity
         style={[styles.submitButton, { backgroundColor: colors.primary }]}
         onPress={handleSubmit}
