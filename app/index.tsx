@@ -7,26 +7,28 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { router } from 'expo-router';
-import { FilterType } from '../src/types/task';
-import { TaskCard } from '../src/components/TaskCard';
-import { useTasks } from '../src/context/TaskContext';
+import { TaskStatus } from '../src/types/task';
+import { TaskCard } from '../src/components/task/TaskCard';
+import { Screen, AppButton, AppInput, EmptyState } from '../src/components/ui';
+import { useTasks } from '../src/hooks/useTasks';
 import { useTheme } from '../src/context/ThemeContext';
+import { spacing } from '../src/theme/spacing';
+import { countTasksByStatus, filterTasks } from '../src/utils/task';
 
 export default function HomeScreen() {
-  const { tasks, toggleTaskStatus, deleteTask } = useTasks();
+  const { tasks, toggleTaskStatus, removeTask } = useTasks();
   const { colors } = useTheme();
-  const [filter, setFilter] = useState<FilterType>('all');
 
-  // Вычисляемая статистика
-  const totalCount = tasks.length;
-  const completedCount = tasks.filter((t) => t.isCompleted).length;
-  const activeCount = totalCount - completedCount;
+  const [filter, setFilter] = useState<'all' | TaskStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Фильтрация
-  const filteredTasks = tasks.filter((task) => {
-    if (filter === 'active') return !task.isCompleted;
-    if (filter === 'completed') return task.isCompleted;
-    return true;
+  // Подсчёт статистики через чистую функцию
+  const { total, active, completed } = countTasksByStatus(tasks);
+
+  // Фильтрация и поиск через чистую функцию
+  const filteredTasks = filterTasks(tasks, {
+    query: searchQuery,
+    status: filter,
   });
 
   const handleCardPress = (id: string) => {
@@ -42,17 +44,34 @@ export default function HomeScreen() {
 
   const renderHeader = () => (
     <View style={styles.header}>
-
-      <TouchableOpacity
-        style={[styles.addButton, { backgroundColor: colors.primary }]}
+      {/* Кнопка создания задачи */}
+      <AppButton
+        title="+ Создать задачу"
         onPress={handleAddNewPress}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-      >
-        <Text style={styles.addButtonText}>+ Создать задачу</Text>
-      </TouchableOpacity>
+        variant="primary"
+        size="md"
+        style={styles.addButton}
+      />
 
+      {/* Поле поиска задач (дополнительное задание ЛР №3) */}
+      <AppInput
+        placeholder="Поиск по названию или предмету..."
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        containerStyle={styles.searchContainer}
+        rightAccessory={
+          searchQuery ? (
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>✕</Text>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      />
 
+      {/* Статистические показатели */}
       <View style={styles.statsRow}>
         <View
           style={[
@@ -60,9 +79,7 @@ export default function HomeScreen() {
             { backgroundColor: colors.statBg, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.statNumber, { color: colors.text }]}>
-            {totalCount}
-          </Text>
+          <Text style={[styles.statNumber, { color: colors.text }]}>{total}</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
             Всего
           </Text>
@@ -74,9 +91,7 @@ export default function HomeScreen() {
             { backgroundColor: colors.statBg, borderColor: colors.border },
           ]}
         >
-          <Text style={[styles.statNumber, { color: colors.text }]}>
-            {activeCount}
-          </Text>
+          <Text style={[styles.statNumber, { color: colors.text }]}>{active}</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
             Активные
           </Text>
@@ -89,7 +104,7 @@ export default function HomeScreen() {
           ]}
         >
           <Text style={[styles.statNumber, { color: colors.text }]}>
-            {completedCount}
+            {completed}
           </Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
             Выполненные
@@ -97,7 +112,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-
+      {/* Вкладки фильтрации */}
       <View style={styles.filterSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
           Список задач ({filteredTasks.length})
@@ -113,17 +128,19 @@ export default function HomeScreen() {
               },
             ]}
             onPress={() => setFilter('all')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: filter === 'all' }}
           >
             <Text
               style={[
                 styles.filterButtonText,
                 {
-                  color: filter === 'all' ? '#ffffff' : colors.text,
+                  color: filter === 'all' ? colors.primaryText : colors.text,
                   fontWeight: filter === 'all' ? 'bold' : 'normal',
                 },
               ]}
             >
-              Все ({totalCount})
+              Все ({total})
             </Text>
           </TouchableOpacity>
 
@@ -138,17 +155,19 @@ export default function HomeScreen() {
               },
             ]}
             onPress={() => setFilter('active')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: filter === 'active' }}
           >
             <Text
               style={[
                 styles.filterButtonText,
                 {
-                  color: filter === 'active' ? '#ffffff' : colors.text,
+                  color: filter === 'active' ? colors.primaryText : colors.text,
                   fontWeight: filter === 'active' ? 'bold' : 'normal',
                 },
               ]}
             >
-              Активные ({activeCount})
+              Активные ({active})
             </Text>
           </TouchableOpacity>
 
@@ -165,17 +184,19 @@ export default function HomeScreen() {
               },
             ]}
             onPress={() => setFilter('completed')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: filter === 'completed' }}
           >
             <Text
               style={[
                 styles.filterButtonText,
                 {
-                  color: filter === 'completed' ? '#ffffff' : colors.text,
+                  color: filter === 'completed' ? colors.primaryText : colors.text,
                   fontWeight: filter === 'completed' ? 'bold' : 'normal',
                 },
               ]}
             >
-              Выполненные ({completedCount})
+              Выполненные ({completed})
             </Text>
           </TouchableOpacity>
         </View>
@@ -183,21 +204,48 @@ export default function HomeScreen() {
     </View>
   );
 
-  const renderEmpty = () => (
-    <View
-      style={[
-        styles.emptyContainer,
-        { backgroundColor: colors.emptyBg, borderColor: colors.border },
-      ]}
-    >
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-        Список задач пуст
-      </Text>
-    </View>
-  );
+  const renderEmpty = () => {
+    if (searchQuery.trim()) {
+      return (
+        <EmptyState
+          symbol="🔍"
+          title="Ничего не найдено"
+          description={`По запросу «${searchQuery}» задачи не найдены.`}
+          actionTitle="Сбросить поиск"
+          onAction={() => setSearchQuery('')}
+        />
+      );
+    }
+
+    if (filter !== 'all') {
+      return (
+        <EmptyState
+          symbol="📌"
+          title={
+            filter === 'active'
+              ? 'Нет активных задач'
+              : 'Нет выполненных задач'
+          }
+          description="Измените фильтр, чтобы увидеть остальные задачи."
+          actionTitle="Показать все"
+          onAction={() => setFilter('all')}
+        />
+      );
+    }
+
+    return (
+      <EmptyState
+        symbol="📋"
+        title="Список задач пуст"
+        description="Добавьте свою первую учебную задачу, чтобы не пропустить дедлайны."
+        actionTitle="Создать задачу"
+        onAction={handleAddNewPress}
+      />
+    );
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <Screen edges={['left', 'right', 'bottom']}>
       <FlatList
         data={filteredTasks}
         keyExtractor={(item) => item.id}
@@ -206,50 +254,42 @@ export default function HomeScreen() {
             task={item}
             onPress={handleCardPress}
             onToggleStatus={toggleTaskStatus}
-            onDelete={deleteTask}
+            onDelete={removeTask}
           />
         )}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   listContent: {
-    padding: 12,
-    paddingBottom: 24,
+    paddingBottom: spacing.lg,
   },
   header: {
-    marginBottom: 8,
+    marginBottom: spacing.xs,
   },
   addButton: {
-    borderRadius: 6,
-    paddingVertical: 10,
-    alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.sm,
   },
-  addButtonText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: 'bold',
+  searchContainer: {
+    marginBottom: spacing.sm,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   statBox: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 6,
-    paddingVertical: 8,
+    borderRadius: 8,
+    paddingVertical: spacing.sm,
     alignItems: 'center',
   },
   statNumber: {
@@ -261,35 +301,25 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   filterSection: {
-    marginBottom: 6,
+    marginBottom: spacing.sm,
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    marginBottom: 6,
+    marginBottom: spacing.xs,
   },
   filterRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing.xs + 2,
   },
   filterButton: {
     flex: 1,
-    paddingVertical: 6,
+    paddingVertical: spacing.xs + 3,
     borderWidth: 1,
-    borderRadius: 4,
+    borderRadius: 6,
     alignItems: 'center',
   },
   filterButtonText: {
     fontSize: 12,
-  },
-  emptyContainer: {
-    padding: 24,
-    borderWidth: 1,
-    borderRadius: 6,
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  emptyText: {
-    fontSize: 14,
   },
 });

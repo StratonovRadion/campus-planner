@@ -3,54 +3,43 @@ import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
-  TouchableOpacity,
   Alert,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { useTasks } from '../../src/context/TaskContext';
+import { useTasks } from '../../src/hooks/useTasks';
 import { useTheme } from '../../src/context/ThemeContext';
-import { TaskPriority } from '../../src/types/task';
-
-const PRIORITY_LABELS: Record<TaskPriority, string> = {
-  low: 'Низкий',
-  medium: 'Средний',
-  high: 'Высокий',
-};
+import { Screen, AppButton, EmptyState } from '../../src/components/ui';
+import { spacing } from '../../src/theme/spacing';
+import {
+  PRIORITY_LABELS,
+  STATUS_LABELS,
+  formatDate,
+  isTaskOverdue,
+} from '../../src/utils/task';
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getTask, toggleTaskStatus, deleteTask } = useTasks();
+  const { getTaskById, toggleTaskStatus, removeTask } = useTasks();
   const { colors } = useTheme();
 
-  const task = id ? getTask(id) : undefined;
+  const task = id ? getTaskById(id) : undefined;
 
   if (!task) {
     return (
-      <View
-        style={[
-          styles.container,
-          styles.centered,
-          { backgroundColor: colors.background },
-        ]}
-      >
-        <Text style={[styles.notFoundTitle, { color: colors.text }]}>
-          Задача не найдена
-        </Text>
-        <Text
-          style={[styles.notFoundSubtitle, { color: colors.textSecondary }]}
-        >
-          Возможно, запись была удалена или передан неверный идентификатор.
-        </Text>
-        <TouchableOpacity
-          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.primaryButtonText}>Вернуться к списку</Text>
-        </TouchableOpacity>
-      </View>
+      <Screen>
+        <EmptyState
+          symbol="🔍"
+          title="Задача не найдена"
+          description="Возможно, запись была удалена или передан неверный идентификатор."
+          actionTitle="Вернуться к списку"
+          onAction={() => router.back()}
+        />
+      </Screen>
     );
   }
+
+  const isCompleted = task.status === 'completed';
+  const overdue = isTaskOverdue(task);
 
   const handleDelete = () => {
     Alert.alert('Удаление задачи', `Вы уверены, что хотите удалить «${task.title}»?`, [
@@ -59,7 +48,7 @@ export default function TaskDetailScreen() {
         text: 'Удалить',
         style: 'destructive',
         onPress: () => {
-          deleteTask(task.id);
+          removeTask(task.id);
           router.back();
         },
       },
@@ -74,17 +63,14 @@ export default function TaskDetailScreen() {
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-    >
+    <Screen scrollable>
       {/* Карточка информации о задаче */}
       <View
         style={[
           styles.card,
           {
             backgroundColor: colors.card,
-            borderColor: colors.border,
+            borderColor: overdue ? colors.danger : colors.border,
           },
         ]}
       >
@@ -97,7 +83,7 @@ export default function TaskDetailScreen() {
           </Text>
         </View>
 
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.fieldRow}>
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
@@ -108,7 +94,7 @@ export default function TaskDetailScreen() {
           </Text>
         </View>
 
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.fieldRow}>
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
@@ -119,7 +105,7 @@ export default function TaskDetailScreen() {
           </Text>
         </View>
 
-        <View style={styles.separator} />
+        <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.fieldRow}>
           <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
@@ -129,107 +115,84 @@ export default function TaskDetailScreen() {
             style={[
               styles.statusValue,
               {
-                color: task.isCompleted ? colors.success : colors.danger,
+                color: isCompleted ? colors.success : colors.danger,
               },
             ]}
           >
-            {task.isCompleted ? '✓ Выполнена' : '○ В процессе'}
+            {isCompleted ? '✓ Выполнена' : '○ ' + STATUS_LABELS[task.status]}
           </Text>
         </View>
+
+        {task.dueDate ? (
+          <>
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <View style={styles.fieldRow}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                Срок сдачи
+              </Text>
+              <Text
+                style={[
+                  styles.fieldValue,
+                  overdue && { color: colors.danger, fontWeight: 'bold' },
+                ]}
+              >
+                {formatDate(task.dueDate)} {overdue ? '(Просрочено!)' : ''}
+              </Text>
+            </View>
+          </>
+        ) : null}
+
+        {task.createdAt ? (
+          <>
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <View style={styles.fieldRow}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                Дата создания
+              </Text>
+              <Text style={[styles.dateValue, { color: colors.textSecondary }]}>
+                {formatDate(task.createdAt)}
+              </Text>
+            </View>
+          </>
+        ) : null}
       </View>
 
-      {/* Кнопки действий */}
+      {/* Кнопки действий с использованием AppButton */}
       <View style={styles.actionsContainer}>
-        <TouchableOpacity
-          style={[
-            styles.actionButton,
-            {
-              backgroundColor: task.isCompleted
-                ? colors.filterInactiveBg
-                : colors.success,
-              borderColor: colors.border,
-              borderWidth: task.isCompleted ? 1 : 0,
-            },
-          ]}
+        <AppButton
+          title={isCompleted ? 'Вернуть в работу' : 'Отметить выполненной'}
           onPress={() => toggleTaskStatus(task.id)}
-          activeOpacity={0.8}
-        >
-          <Text
-            style={[
-              styles.actionButtonText,
-              {
-                color: task.isCompleted ? colors.text : '#ffffff',
-              },
-            ]}
-          >
-            {task.isCompleted ? 'Вернуть в работу' : 'Отметить выполненной'}
-          </Text>
-        </TouchableOpacity>
+          variant={isCompleted ? 'secondary' : 'primary'}
+          size="md"
+        />
 
-        <TouchableOpacity
-          style={[
-            styles.actionButton,
-            { backgroundColor: colors.primary },
-          ]}
+        <AppButton
+          title="Редактировать задачу"
           onPress={handleEdit}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.actionButtonText, { color: '#ffffff' }]}>
-            Редактировать
-          </Text>
-        </TouchableOpacity>
+          variant="outline"
+          size="md"
+        />
 
-        <TouchableOpacity
-          style={[
-            styles.actionButton,
-            {
-              backgroundColor: 'transparent',
-              borderWidth: 1,
-              borderColor: colors.danger,
-            },
-          ]}
+        <AppButton
+          title="Удалить задачу"
           onPress={handleDelete}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.actionButtonText, { color: colors.danger }]}>
-            Удалить задачу
-          </Text>
-        </TouchableOpacity>
+          variant="danger"
+          size="md"
+        />
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-  },
-  centered: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  notFoundTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  notFoundSubtitle: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
   card: {
     borderWidth: 1,
-    borderRadius: 6,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: 12,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
   },
   fieldRow: {
-    paddingVertical: 6,
+    paddingVertical: spacing.xs,
   },
   fieldLabel: {
     fontSize: 12,
@@ -243,31 +206,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
   },
+  dateValue: {
+    fontSize: 14,
+  },
   separator: {
     height: 1,
-    backgroundColor: '#eeeeee',
-    marginVertical: 6,
+    marginVertical: spacing.xs + 2,
   },
   actionsContainer: {
-    gap: 10,
-  },
-  actionButton: {
-    borderRadius: 6,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  actionButtonText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  primaryButton: {
-    borderRadius: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  primaryButtonText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: 'bold',
+    gap: spacing.sm + 2,
   },
 });

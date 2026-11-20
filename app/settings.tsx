@@ -1,7 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../src/context/ThemeContext';
 import { ThemeMode } from '../src/types/theme';
+import { Screen, AppButton } from '../src/components/ui';
+import { spacing } from '../src/theme/spacing';
 
 export default function SettingsScreen() {
   const { theme, setTheme, colors } = useTheme();
@@ -11,10 +13,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-    >
+    <Screen scrollable>
       <View
         style={[
           styles.card,
@@ -32,59 +31,19 @@ export default function SettingsScreen() {
         </Text>
 
         <View style={styles.themeOptions}>
-          <TouchableOpacity
-            style={[
-              styles.optionButton,
-              {
-                backgroundColor:
-                  theme === 'light'
-                    ? colors.primary
-                    : colors.filterInactiveBg,
-                borderColor: theme === 'light' ? colors.primary : colors.border,
-              },
-            ]}
+          <AppButton
+            title={`${theme === 'light' ? '✓ ' : ''}Светлая тема`}
             onPress={() => handleSelectTheme('light')}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.optionText,
-                {
-                  color: theme === 'light' ? '#ffffff' : colors.text,
-                  fontWeight: theme === 'light' ? 'bold' : 'normal',
-                },
-              ]}
-            >
-              {theme === 'light' ? '✓ ' : ''}Светлая тема
-            </Text>
-          </TouchableOpacity>
+            variant={theme === 'light' ? 'primary' : 'secondary'}
+            size="md"
+          />
 
-          <TouchableOpacity
-            style={[
-              styles.optionButton,
-              {
-                backgroundColor:
-                  theme === 'dark'
-                    ? colors.primary
-                    : colors.filterInactiveBg,
-                borderColor: theme === 'dark' ? colors.primary : colors.border,
-              },
-            ]}
+          <AppButton
+            title={`${theme === 'dark' ? '✓ ' : ''}Тёмная тема`}
             onPress={() => handleSelectTheme('dark')}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.optionText,
-                {
-                  color: theme === 'dark' ? '#ffffff' : colors.text,
-                  fontWeight: theme === 'dark' ? 'bold' : 'normal',
-                },
-              ]}
-            >
-              {theme === 'dark' ? '✓ ' : ''}Тёмная тема
-            </Text>
-          </TouchableOpacity>
+            variant={theme === 'dark' ? 'primary' : 'secondary'}
+            size="md"
+          />
         </View>
 
         <View
@@ -104,21 +63,15 @@ export default function SettingsScreen() {
           </Text>
         </View>
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-  },
   card: {
     borderWidth: 1,
-    borderRadius: 6,
-    padding: 16,
+    borderRadius: 12,
+    padding: spacing.md,
   },
   sectionTitle: {
     fontSize: 16,
@@ -127,26 +80,16 @@ const styles = StyleSheet.create({
   },
   sectionSubtitle: {
     fontSize: 13,
-    marginBottom: 16,
+    marginBottom: spacing.md,
   },
   themeOptions: {
-    gap: 10,
-    marginBottom: 16,
-  },
-  optionButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  optionText: {
-    fontSize: 14,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   previewBox: {
     borderWidth: 1,
-    borderRadius: 6,
-    padding: 12,
+    borderRadius: 8,
+    padding: spacing.md,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

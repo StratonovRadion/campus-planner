@@ -1,17 +1,18 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { ThemeMode, ThemeColors, LIGHT_THEME, DARK_THEME } from '../types/theme';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { ThemeMode } from '../types/theme';
+import { ThemeColors, lightColors, darkColors } from '../theme/colors';
 import { getStoredTheme, setStoredTheme } from '../storage/themeStorage';
 
-interface ThemeContextType {
+export interface ThemeContextType {
   theme: ThemeMode;
   colors: ThemeColors;
   setTheme: (mode: ThemeMode) => Promise<void>;
   isLoading: boolean;
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>('light');
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -36,7 +37,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await setStoredTheme(mode);
   };
 
-  const colors = theme === 'dark' ? DARK_THEME : LIGHT_THEME;
+  const colors = theme === 'dark' ? darkColors : lightColors;
 
   return (
     <ThemeContext.Provider

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TaskFormData } from '../types/task';
+import { TaskFormData, TaskPriority } from '../types/task';
 
 export const DRAFT_STORAGE_KEY = '@campus-planner/task-draft';
 
@@ -9,13 +9,16 @@ export async function getTaskDraft(): Promise<TaskFormData | null> {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object') {
+      const priority: TaskPriority =
+        parsed.priority === 'low' || parsed.priority === 'high'
+          ? parsed.priority
+          : 'medium';
+
       return {
         title: typeof parsed.title === 'string' ? parsed.title : '',
         subject: typeof parsed.subject === 'string' ? parsed.subject : '',
-        priority:
-          parsed.priority === 'low' || parsed.priority === 'high'
-            ? parsed.priority
-            : 'medium',
+        priority,
+        dueDate: typeof parsed.dueDate === 'string' ? parsed.dueDate : undefined,
       };
     }
     return null;

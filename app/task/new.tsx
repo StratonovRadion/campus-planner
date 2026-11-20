@@ -1,36 +1,21 @@
 import React from 'react';
-import { StyleSheet, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { TaskForm } from '../../src/components/TaskForm';
-import { useTasks } from '../../src/context/TaskContext';
-import { useTheme } from '../../src/context/ThemeContext';
+import { TaskForm } from '../../src/components/task/TaskForm';
+import { Screen } from '../../src/components/ui/Screen';
+import { useTasks } from '../../src/hooks/useTasks';
 import { TaskFormData } from '../../src/types/task';
 
 export default function NewTaskScreen() {
-  const { addTask } = useTasks();
-  const { colors } = useTheme();
+  const { createTask } = useTasks();
 
   const handleCreate = (data: TaskFormData) => {
-    addTask(data);
+    createTask(data);
     router.back();
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen scrollable keyboardShouldPersistTaps="handled">
       <TaskForm onSubmit={handleCreate} isEditing={false} />
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-  },
-});

@@ -1,37 +1,27 @@
 import React from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
-import { useLocalSearchParams, router } from 'expo-router';
-import { TaskForm } from '../../../src/components/TaskForm';
-import { useTasks } from '../../../src/context/TaskContext';
-import { useTheme } from '../../../src/context/ThemeContext';
+import { router, useLocalSearchParams } from 'expo-router';
+import { TaskForm } from '../../../src/components/task/TaskForm';
+import { Screen, EmptyState } from '../../../src/components/ui';
+import { useTasks } from '../../../src/hooks/useTasks';
 import { TaskFormData } from '../../../src/types/task';
 
 export default function EditTaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getTask, updateTask } = useTasks();
-  const { colors } = useTheme();
+  const { getTaskById, updateTask } = useTasks();
 
-  const task = id ? getTask(id) : undefined;
+  const task = id ? getTaskById(id) : undefined;
 
   if (!task) {
     return (
-      <View
-        style={[
-          styles.container,
-          styles.centered,
-          { backgroundColor: colors.background },
-        ]}
-      >
-        <Text style={[styles.notFoundTitle, { color: colors.text }]}>
-          Задача не найдена
-        </Text>
-        <TouchableOpacity
-          style={[styles.backButton, { backgroundColor: colors.primary }]}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backButtonText}>Вернуться</Text>
-        </TouchableOpacity>
-      </View>
+      <Screen>
+        <EmptyState
+          symbol="🔍"
+          title="Задача не найдена"
+          description="Невозможно отредактировать задачу, так как она не существует."
+          actionTitle="Вернуться назад"
+          onAction={() => router.back()}
+        />
+      </Screen>
     );
   }
 
@@ -41,50 +31,18 @@ export default function EditTaskScreen() {
   };
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen scrollable keyboardShouldPersistTaps="handled">
       <TaskForm
         initialValues={{
           title: task.title,
           subject: task.subject,
           priority: task.priority,
+          dueDate: task.dueDate,
         }}
         isEditing={true}
         submitButtonText="Сохранить изменения"
         onSubmit={handleSave}
       />
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-  },
-  centered: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  notFoundTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  backButton: {
-    borderRadius: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  backButtonText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-});

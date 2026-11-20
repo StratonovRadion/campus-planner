@@ -3,7 +3,8 @@ import { Stack, router } from 'expo-router';
 import { View, ActivityIndicator, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
-import { TaskProvider } from '../src/context/TaskContext';
+import { TasksProvider } from '../src/context/TasksContext';
+import { spacing } from '../src/theme/spacing';
 
 function RootLayoutNav() {
   const { colors, theme, isLoading } = useTheme();
@@ -22,7 +23,7 @@ function RootLayoutNav() {
       <Stack
         screenOptions={{
           headerStyle: {
-            backgroundColor: colors.background,
+            backgroundColor: colors.card,
           },
           headerTintColor: colors.text,
           headerTitleStyle: {
@@ -83,9 +84,9 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <TaskProvider>
+      <TasksProvider>
         <RootLayoutNav />
-      </TaskProvider>
+      </TasksProvider>
     </ThemeProvider>
   );
 }
@@ -97,8 +98,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerButton: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   headerButtonText: {
     fontSize: 14,
