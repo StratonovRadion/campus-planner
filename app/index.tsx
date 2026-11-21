@@ -12,20 +12,51 @@ import Animated, {
   FadeOutLeft,
   LinearTransition,
 } from 'react-native-reanimated';
-import { TaskStatus } from '../src/types/task';
+import { Task, TaskStatus } from '../src/types/task';
 import { TaskCard } from '../src/components/task/TaskCard';
-import { Screen, AppButton, AppInput, EmptyState, ProgressBar } from '../src/components/ui';
+import {
+  Screen,
+  AppButton,
+  AppInput,
+  EmptyState,
+  ProgressBar,
+  UndoSnackbar,
+} from '../src/components/ui';
 import { useTasks, useTheme } from '../src/hooks';
 import { spacing } from '../src/theme/spacing';
 import { countTasksByStatus, filterTasks } from '../src/utils/task';
 
 export default function HomeScreen() {
-  const { tasks, toggleTaskStatus, removeTask } = useTasks();
+  const { tasks, toggleTaskStatus, removeTask, restoreTask } = useTasks();
   const { colors } = useTheme();
   const { createdId } = useLocalSearchParams<{ createdId?: string }>();
 
   const [filter, setFilter] = useState<'all' | TaskStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [recentlyDeleted, setRecentlyDeleted] = useState<{
+    task: Task;
+    index: number;
+  } | null>(null);
+
+  const handleDeleteTask = (id: string) => {
+    const index = tasks.findIndex((t) => t.id === id);
+    const targetTask = tasks[index];
+    if (targetTask) {
+      setRecentlyDeleted({ task: targetTask, index });
+      removeTask(id);
+    }
+  };
+
+  const handleUndo = () => {
+    if (recentlyDeleted) {
+      restoreTask(recentlyDeleted.task, recentlyDeleted.index);
+      setRecentlyDeleted(null);
+    }
+  };
+
+  const handleDismissSnackbar = () => {
+    setRecentlyDeleted(null);
+  };
 
   // Подсчёт статистики через чистую функцию
   const { total, active, completed } = countTasksByStatus(tasks);
@@ -269,7 +300,7 @@ export default function HomeScreen() {
               task={item}
               onPress={handleCardPress}
               onToggleStatus={toggleTaskStatus}
-              onDelete={removeTask}
+              onDelete={handleDeleteTask}
               isNewlyCreated={item.id === createdId}
             />
           </Animated.View>
@@ -279,6 +310,15 @@ export default function HomeScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+      />
+
+      {/* Кнопка «Отменить» после успешного удаления (дополнительное задание ЛР №5) */}
+      <UndoSnackbar
+        visible={!!recentlyDeleted}
+        taskTitle={recentlyDeleted?.task.title || ''}
+        onUndo={handleUndo}
+        onDismiss={handleDismissSnackbar}
+        durationMs={5000}
       />
     </Screen>
   );

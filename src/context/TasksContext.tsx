@@ -56,6 +56,7 @@ export interface TasksContextType {
   createTask: (input: CreateTaskInput) => string;
   updateTask: (id: string, input: UpdateTaskInput) => void;
   removeTask: (id: string) => void;
+  restoreTask: (task: Task, index?: number) => void;
   toggleTaskStatus: (id: string) => void;
   getTaskById: (id: string) => Task | undefined;
   // Совместимость с предыдущими вызовами
@@ -132,6 +133,18 @@ export const TasksProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     saveAndSetTasks((prev) => prev.filter((task) => task.id !== id));
   };
 
+  const restoreTask = (task: Task, index?: number) => {
+    saveAndSetTasks((prev) => {
+      if (prev.some((t) => t.id === task.id)) return prev;
+      if (typeof index === 'number' && index >= 0 && index <= prev.length) {
+        const next = [...prev];
+        next.splice(index, 0, task);
+        return next;
+      }
+      return [task, ...prev];
+    });
+  };
+
   const toggleTaskStatus = (id: string) => {
     saveAndSetTasks((prev) =>
       prev.map((task) =>
@@ -152,6 +165,7 @@ export const TasksProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     createTask,
     updateTask,
     removeTask,
+    restoreTask,
     toggleTaskStatus,
     getTaskById,
     // Алиасы обратной совместимости

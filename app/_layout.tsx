@@ -2,6 +2,7 @@ import React from 'react';
 import { Stack, router } from 'expo-router';
 import { View, ActivityIndicator, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '../src/context/ThemeContext';
 import { useTheme } from '../src/hooks/useTheme';
 import { TasksProvider } from '../src/context/TasksContext';
@@ -84,11 +85,13 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <TasksProvider>
-        <RootLayoutNav />
-      </TasksProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <TasksProvider>
+          <RootLayoutNav />
+        </TasksProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 
