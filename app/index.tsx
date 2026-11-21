@@ -57,6 +57,9 @@ export default function HomeScreen() {
         placeholder="Поиск по названию или предмету..."
         value={searchQuery}
         onChangeText={setSearchQuery}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
         containerStyle={styles.searchContainer}
         rightAccessory={
           searchQuery ? (
@@ -256,8 +259,8 @@ export default function HomeScreen() {
             onDelete={removeTask}
           />
         )}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmpty}
+        ListHeaderComponent={renderHeader()}
+        ListEmptyComponent={renderEmpty()}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
