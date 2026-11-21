@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -6,6 +6,15 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withSequence,
+  interpolate,
+  interpolateColor,
+} from 'react-native-reanimated';
 import { Task } from '../../types/task';
 import { useTheme } from '../../hooks/useTheme';
 import { spacing } from '../../theme/spacing';
@@ -20,6 +29,7 @@ export interface TaskCardProps {
   onPress: (id: string) => void;
   onToggleStatus: (id: string) => void;
   onDelete?: (id: string) => void;
+  isNewlyCreated?: boolean;
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({
@@ -27,11 +37,90 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onPress,
   onToggleStatus,
   onDelete,
+  isNewlyCreated = false,
 }) => {
   const { colors } = useTheme();
 
   const isCompleted = task.status === 'completed';
   const overdue = isTaskOverdue(task);
+
+  // Локальное состояние раскрытия карточки
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // 1. Анимация смены статуса задачи (withSpring)
+  const checkmarkScale = useSharedValue(isCompleted ? 1 : 0);
+  const cardOpacity = useSharedValue(isCompleted ? 0.65 : 1);
+
+  useEffect(() => {
+    checkmarkScale.value = withSpring(isCompleted ? 1 : 0, {
+      damping: 12,
+      stiffness: 160,
+    });
+    cardOpacity.value = withSpring(isCompleted ? 0.65 : 1, {
+      damping: 15,
+      stiffness: 120,
+    });
+  }, [isCompleted]);
+
+  const animatedCheckmarkStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: checkmarkScale.value }],
+      opacity: checkmarkScale.value,
+    };
+  });
+
+  // 2. Анимация раскрытия карточки (withTiming + interpolate)
+  const expandProgress = useSharedValue(0);
+
+  useEffect(() => {
+    expandProgress.value = withTiming(isExpanded ? 1 : 0, { duration: 250 });
+  }, [isExpanded]);
+
+  const animatedChevronStyle = useAnimatedStyle(() => {
+    const rotate = interpolate(expandProgress.value, [0, 1], [0, 180]);
+    return {
+      transform: [{ rotate: `${rotate}deg` }],
+    };
+  });
+
+  const animatedDetailsStyle = useAnimatedStyle(() => {
+    const height = interpolate(expandProgress.value, [0, 1], [0, 150]);
+    const opacity = interpolate(expandProgress.value, [0, 0.4, 1], [0, 0.2, 1]);
+    return {
+      maxHeight: height,
+      opacity,
+      overflow: 'hidden',
+    };
+  });
+
+  // 3. Дополнительное задание: последовательная анимация успешного создания записи (withSequence)
+  const createOffset = useSharedValue(isNewlyCreated ? 20 : 0);
+  const highlightProgress = useSharedValue(0);
+
+  useEffect(() => {
+    if (isNewlyCreated) {
+      // Сначала карточка появляется со смещением, затем подсвечивается
+      createOffset.value = withSpring(0, { damping: 14, stiffness: 100 });
+      highlightProgress.value = withSequence(
+        withTiming(1, { duration: 250 }),
+        withTiming(0, { duration: 900 })
+      );
+    }
+  }, [isNewlyCreated]);
+
+  const animatedCardStyle = useAnimatedStyle(() => {
+    const animatedBorderColor = interpolateColor(
+      highlightProgress.value,
+      [0, 1],
+      [overdue ? colors.danger : colors.border, colors.primary]
+    );
+
+    return {
+      opacity: cardOpacity.value,
+      borderColor: animatedBorderColor,
+      transform: [{ translateY: createOffset.value }],
+    };
+  });
 
   const handleDeletePress = () => {
     if (!onDelete) return;
@@ -46,140 +135,213 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   };
 
   return (
-    <TouchableOpacity
+    <Animated.View
       style={[
         styles.card,
         {
           backgroundColor: colors.card,
-          borderColor: overdue ? colors.danger : colors.border,
         },
-        isCompleted && styles.cardCompleted,
+        animatedCardStyle,
       ]}
-      onPress={() => onPress(task.id)}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel={`Задача ${task.title}, статус: ${isCompleted ? 'завершена' : 'активна'}`}
     >
-      {/* Чекбокс переключения статуса */}
-      <TouchableOpacity
-        style={[
-          styles.checkbox,
-          { borderColor: colors.border },
-          isCompleted && {
-            backgroundColor: colors.success,
-            borderColor: colors.success,
-          },
-        ]}
-        onPress={() => onToggleStatus(task.id)}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: isCompleted }}
-      >
-        {isCompleted && <Text style={styles.checkmark}>✓</Text>}
-      </TouchableOpacity>
-
-      {/* Информация о задаче */}
-      <View style={styles.info}>
-        <Text
+      {/* Верхний компактный ряд: чекбокс, заголовок, бейдж и кнопка раскрытия */}
+      <View style={styles.mainRow}>
+        {/* Чекбокс переключения статуса */}
+        <TouchableOpacity
           style={[
-            styles.title,
-            { color: colors.text },
-            isCompleted && [styles.titleCompleted, { color: colors.textSecondary }],
+            styles.checkbox,
+            { borderColor: colors.border },
+            isCompleted && {
+              backgroundColor: colors.success,
+              borderColor: colors.success,
+            },
           ]}
-          numberOfLines={2}
+          onPress={() => onToggleStatus(task.id)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: isCompleted }}
         >
-          {task.title}
-        </Text>
+          <Animated.View style={animatedCheckmarkStyle}>
+            <Text style={styles.checkmark}>✓</Text>
+          </Animated.View>
+        </TouchableOpacity>
 
-        <Text style={[styles.details, { color: colors.textSecondary }]}>
-          {task.subject}
-        </Text>
-
-        <View style={styles.metaRow}>
-          {/* Бейдж приоритета */}
-          <View
+        {/* Нажатие на заголовок открывает экран детального просмотра */}
+        <TouchableOpacity
+          style={styles.infoTouch}
+          onPress={() => onPress(task.id)}
+          activeOpacity={0.7}
+        >
+          <Text
             style={[
-              styles.badge,
-              {
-                backgroundColor:
-                  task.priority === 'high'
-                    ? colors.danger + '22'
-                    : task.priority === 'medium'
-                    ? colors.warning + '22'
-                    : colors.filterInactiveBg,
-              },
+              styles.title,
+              { color: colors.text },
+              isCompleted && [styles.titleCompleted, { color: colors.textSecondary }],
             ]}
+            numberOfLines={2}
           >
-            <Text
-              style={[
-                styles.badgeText,
-                {
-                  color:
-                    task.priority === 'high'
-                      ? colors.danger
-                      : task.priority === 'medium'
-                      ? colors.warning
-                      : colors.textSecondary,
-                },
-              ]}
-            >
-              {PRIORITY_LABELS[task.priority]}
-            </Text>
-          </View>
+            {task.title}
+          </Text>
 
-          {/* Срок сдачи / просрочка */}
-          {task.dueDate ? (
+          {/* Приоритет в свернутом виде */}
+          <View style={styles.compactMetaRow}>
             <View
               style={[
                 styles.badge,
                 {
-                  backgroundColor: overdue ? colors.danger + '22' : colors.badgeBg,
+                  backgroundColor:
+                    task.priority === 'high'
+                      ? colors.danger + '22'
+                      : task.priority === 'medium'
+                      ? colors.warning + '22'
+                      : colors.filterInactiveBg,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.badgeText,
-                  { color: overdue ? colors.danger : colors.primary },
+                  {
+                    color:
+                      task.priority === 'high'
+                        ? colors.danger
+                        : task.priority === 'medium'
+                        ? colors.warning
+                        : colors.textSecondary,
+                  },
                 ]}
               >
-                {overdue ? '⚠️ Срок: ' : '📅 '}
-                {formatDate(task.dueDate)}
+                {PRIORITY_LABELS[task.priority]}
+              </Text>
+            </View>
+
+            {task.dueDate && overdue && !isCompleted ? (
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: colors.danger + '22' },
+                ]}
+              >
+                <Text style={[styles.badgeText, { color: colors.danger }]}>
+                  ⚠️ Просрочено
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </TouchableOpacity>
+
+        {/* Кнопка «Подробнее» / Свернуть */}
+        <TouchableOpacity
+          style={[
+            styles.expandButton,
+            {
+              backgroundColor: isExpanded
+                ? colors.primary + '18'
+                : colors.filterInactiveBg,
+              borderColor: colors.border,
+            },
+          ]}
+          onPress={() => setIsExpanded((prev) => !prev)}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          accessibilityRole="button"
+          accessibilityLabel={isExpanded ? 'Свернуть карточку' : 'Раскрыть подробности'}
+        >
+          <Text style={[styles.expandButtonText, { color: colors.primary }]}>
+            {isExpanded ? 'Скрыть' : 'Инфо'}
+          </Text>
+          <Animated.Text
+            style={[styles.chevronText, { color: colors.primary }, animatedChevronStyle]}
+          >
+            ▾
+          </Animated.Text>
+        </TouchableOpacity>
+
+        {/* Кнопка удаления */}
+        {onDelete && (
+          <TouchableOpacity
+            style={styles.deleteButton}
+            onPress={handleDeletePress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Удалить задачу"
+          >
+            <Text style={[styles.deleteButtonText, { color: colors.textSecondary }]}>
+              ✕
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Раскрываемая область с подробными данными (Campus Planner: предмет, дедлайн, дата создания, действия) */}
+      <Animated.View style={animatedDetailsStyle}>
+        <View style={[styles.detailsContainer, { borderTopColor: colors.border }]}>
+          <View style={styles.detailItem}>
+            <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>
+              📚 Предмет:
+            </Text>
+            <Text style={[styles.detailValue, { color: colors.text }]}>
+              {task.subject}
+            </Text>
+          </View>
+
+          {task.dueDate ? (
+            <View style={styles.detailItem}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>
+                📅 Срок сдачи:
+              </Text>
+              <Text
+                style={[
+                  styles.detailValue,
+                  overdue && !isCompleted && { color: colors.danger, fontWeight: 'bold' },
+                  !overdue && { color: colors.text },
+                ]}
+              >
+                {formatDate(task.dueDate)} {overdue && !isCompleted ? '(Просрочено)' : ''}
               </Text>
             </View>
           ) : null}
-        </View>
-      </View>
 
-      {/* Кнопка быстрого удаления */}
-      {onDelete && (
-        <TouchableOpacity
-          style={styles.deleteButton}
-          onPress={handleDeletePress}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          accessibilityLabel="Удалить задачу"
-        >
-          <Text style={[styles.deleteButtonText, { color: colors.textSecondary }]}>
-            ✕
-          </Text>
-        </TouchableOpacity>
-      )}
-    </TouchableOpacity>
+          {task.createdAt ? (
+            <View style={styles.detailItem}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>
+                🕒 Добавлено:
+              </Text>
+              <Text style={[styles.detailValue, { color: colors.textSecondary }]}>
+                {formatDate(task.createdAt)}
+              </Text>
+            </View>
+          ) : null}
+
+          {/* Быстрое действие перехода к экрану деталей */}
+          <View style={styles.expandedActionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.openDetailButton,
+                { backgroundColor: colors.filterInactiveBg, borderColor: colors.border },
+              ]}
+              onPress={() => onPress(task.id)}
+            >
+              <Text style={[styles.openDetailButtonText, { color: colors.primary }]}>
+                Открыть полный экран →
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Animated.View>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: spacing.md,
+    marginBottom: spacing.sm + 2,
+  },
+  mainRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  cardCompleted: {
-    opacity: 0.65,
   },
   checkbox: {
     width: 24,
@@ -196,7 +358,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
   },
-  info: {
+  infoTouch: {
     flex: 1,
     marginRight: spacing.xs,
   },
@@ -208,11 +370,7 @@ const styles = StyleSheet.create({
   titleCompleted: {
     textDecorationLine: 'line-through',
   },
-  details: {
-    fontSize: 13,
-    marginBottom: 6,
-  },
-  metaRow: {
+  compactMetaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs + 2,
@@ -227,12 +385,65 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
   },
+  expandButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: spacing.xs + 3,
+    paddingVertical: 4,
+    marginLeft: spacing.xs,
+    alignSelf: 'flex-start',
+  },
+  expandButtonText: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginRight: 2,
+  },
+  chevronText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
   deleteButton: {
     padding: spacing.xs,
     marginLeft: spacing.xs,
+    alignSelf: 'flex-start',
   },
   deleteButtonText: {
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  detailsContainer: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  detailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  detailLabel: {
+    fontSize: 12,
+    width: 95,
+  },
+  detailValue: {
+    fontSize: 13,
+    flex: 1,
+  },
+  expandedActionsRow: {
+    marginTop: spacing.xs + 2,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  openDetailButton: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderRadius: 6,
+  },
+  openDetailButtonText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

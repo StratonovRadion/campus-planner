@@ -6,10 +6,15 @@ import {
   FlatList,
   TouchableOpacity,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import Animated, {
+  FadeInDown,
+  FadeOutLeft,
+  LinearTransition,
+} from 'react-native-reanimated';
 import { TaskStatus } from '../src/types/task';
 import { TaskCard } from '../src/components/task/TaskCard';
-import { Screen, AppButton, AppInput, EmptyState } from '../src/components/ui';
+import { Screen, AppButton, AppInput, EmptyState, ProgressBar } from '../src/components/ui';
 import { useTasks, useTheme } from '../src/hooks';
 import { spacing } from '../src/theme/spacing';
 import { countTasksByStatus, filterTasks } from '../src/utils/task';
@@ -17,6 +22,7 @@ import { countTasksByStatus, filterTasks } from '../src/utils/task';
 export default function HomeScreen() {
   const { tasks, toggleTaskStatus, removeTask } = useTasks();
   const { colors } = useTheme();
+  const { createdId } = useLocalSearchParams<{ createdId?: string }>();
 
   const [filter, setFilter] = useState<'all' | TaskStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -72,6 +78,9 @@ export default function HomeScreen() {
           ) : undefined
         }
       />
+
+      {/* Анимированный визуальный индикатор прогресса (ЛР №4) */}
+      <ProgressBar total={total} completed={completed} />
 
       {/* Статистические показатели */}
       <View style={styles.statsRow}>
@@ -251,13 +260,20 @@ export default function HomeScreen() {
       <FlatList
         data={filteredTasks}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TaskCard
-            task={item}
-            onPress={handleCardPress}
-            onToggleStatus={toggleTaskStatus}
-            onDelete={removeTask}
-          />
+        renderItem={({ item, index }) => (
+          <Animated.View
+            entering={FadeInDown.delay(index * 25).duration(250).springify()}
+            exiting={FadeOutLeft.duration(200)}
+            layout={LinearTransition.springify()}
+          >
+            <TaskCard
+              task={item}
+              onPress={handleCardPress}
+              onToggleStatus={toggleTaskStatus}
+              onDelete={removeTask}
+              isNewlyCreated={item.id === createdId}
+            />
+          </Animated.View>
         )}
         ListHeaderComponent={renderHeader()}
         ListEmptyComponent={renderEmpty()}

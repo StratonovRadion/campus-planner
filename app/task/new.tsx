@@ -9,8 +9,8 @@ export default function NewTaskScreen() {
   const { createTask } = useTasks();
 
   const handleCreate = (data: TaskFormData) => {
-    createTask(data);
-    router.back();
+    const newId = createTask(data);
+    router.replace({ pathname: '/', params: { createdId: newId } });
   };
 
   return (
