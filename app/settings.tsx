@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../src/context/ThemeContext';
+import { useTheme } from '../src/hooks/useTheme';
 import { ThemeMode } from '../src/types/theme';
 import { Screen, AppButton } from '../src/components/ui';
 import { spacing } from '../src/theme/spacing';

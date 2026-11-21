@@ -7,7 +7,7 @@ import {
   Alert,
 } from 'react-native';
 import { TaskPriority, TaskFormData } from '../../types/task';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../../hooks/useTheme';
 import { spacing } from '../../theme/spacing';
 import { AppInput } from '../ui/AppInput';
 import { AppButton } from '../ui/AppButton';

@@ -9,7 +9,7 @@ import {
   TextStyle,
   View,
 } from 'react-native';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../../hooks/useTheme';
 import { spacing } from '../../theme/spacing';
 
 export type AppButtonVariant = 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost';

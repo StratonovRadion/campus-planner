@@ -7,7 +7,7 @@ import {
   Alert,
 } from 'react-native';
 import { Task } from '../../types/task';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../../hooks/useTheme';
 import { spacing } from '../../theme/spacing';
 import {
   PRIORITY_LABELS,

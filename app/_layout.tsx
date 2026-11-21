@@ -2,7 +2,8 @@ import React from 'react';
 import { Stack, router } from 'expo-router';
 import { View, ActivityIndicator, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
+import { ThemeProvider } from '../src/context/ThemeContext';
+import { useTheme } from '../src/hooks/useTheme';
 import { TasksProvider } from '../src/context/TasksContext';
 import { spacing } from '../src/theme/spacing';
 

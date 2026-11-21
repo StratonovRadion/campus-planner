@@ -6,8 +6,7 @@ import {
   Alert,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { useTasks } from '../../src/hooks/useTasks';
-import { useTheme } from '../../src/context/ThemeContext';
+import { useTasks, useTheme } from '../../src/hooks';
 import { Screen, AppButton, EmptyState } from '../../src/components/ui';
 import { spacing } from '../../src/theme/spacing';
 import {

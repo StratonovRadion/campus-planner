@@ -10,8 +10,7 @@ import { router } from 'expo-router';
 import { TaskStatus } from '../src/types/task';
 import { TaskCard } from '../src/components/task/TaskCard';
 import { Screen, AppButton, AppInput, EmptyState } from '../src/components/ui';
-import { useTasks } from '../src/hooks/useTasks';
-import { useTheme } from '../src/context/ThemeContext';
+import { useTasks, useTheme } from '../src/hooks';
 import { spacing } from '../src/theme/spacing';
 import { countTasksByStatus, filterTasks } from '../src/utils/task';
 

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useState, useEffect, ReactNode } from 'react';
 import { ThemeMode } from '../types/theme';
 import { ThemeColors, lightColors, darkColors } from '../theme/colors';
 import { getStoredTheme, setStoredTheme } from '../storage/themeStorage';
@@ -52,11 +52,3 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     </ThemeContext.Provider>
   );
 };
-
-export function useTheme(): ThemeContextType {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme должен использоваться внутри ThemeProvider');
-  }
-  return context;
-}
