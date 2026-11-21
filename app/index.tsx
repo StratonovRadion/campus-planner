@@ -13,7 +13,7 @@ import Animated, {
   LinearTransition,
 } from 'react-native-reanimated';
 import { Task, TaskStatus } from '../src/types/task';
-import { TaskCard } from '../src/components/task/TaskCard';
+import { SwipeableTaskCard } from '../src/components/task/SwipeableTaskCard';
 import {
   Screen,
   AppButton,
@@ -296,7 +296,7 @@ export default function HomeScreen() {
             exiting={FadeOutLeft.duration(200)}
             layout={LinearTransition.springify()}
           >
-            <TaskCard
+            <SwipeableTaskCard
               task={item}
               onPress={handleCardPress}
               onToggleStatus={toggleTaskStatus}
