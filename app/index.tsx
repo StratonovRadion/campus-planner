@@ -79,7 +79,6 @@ export default function HomeScreen() {
         }
       />
 
-      {/* Анимированный визуальный индикатор прогресса (ЛР №4) */}
       <ProgressBar total={total} completed={completed} />
 
       {/* Статистические показатели */}
