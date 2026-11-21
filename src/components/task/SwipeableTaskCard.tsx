@@ -11,9 +11,10 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
+  withTiming,
   interpolate,
   runOnJS,
+  Easing,
 } from 'react-native-reanimated';
 import { Task } from '../../types/task';
 import { useTheme } from '../../hooks/useTheme';
@@ -80,17 +81,22 @@ export const SwipeableTaskCard: React.FC<SwipeableTaskCardProps> = ({
       translateX.value = translation;
     })
     .onEnd((event) => {
+      const returnConfig = {
+        duration: 220,
+        easing: Easing.out(Easing.quad),
+      };
+
       if (event.translationX > SWIPE_ACTION_THRESHOLD) {
         // Свайп вправо: изменение статуса задачи
-        translateX.value = withSpring(0, { damping: 15, stiffness: 140 });
+        translateX.value = withTiming(0, returnConfig);
         runOnJS(handleStatusSwipeConfirmed)();
       } else if (event.translationX < -SWIPE_ACTION_THRESHOLD) {
         // Свайп влево: запрос подтверждения удаления
-        translateX.value = withSpring(0, { damping: 15, stiffness: 140 });
+        translateX.value = withTiming(0, returnConfig);
         runOnJS(handleDeletePress)();
       } else {
-        // Порог не достигнут: плавный возврат карточки
-        translateX.value = withSpring(0, { damping: 15, stiffness: 140 });
+        // Порог не достигнут: плавный возврат карточки на место без покачиваний
+        translateX.value = withTiming(0, returnConfig);
       }
     });
 
