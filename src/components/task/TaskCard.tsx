@@ -202,8 +202,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                     task.priority === 'high'
                       ? colors.danger + '22'
                       : task.priority === 'medium'
-                      ? colors.warning + '22'
-                      : colors.filterInactiveBg,
+                        ? colors.warning + '22'
+                        : colors.filterInactiveBg,
                 },
               ]}
             >
@@ -215,8 +215,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                       task.priority === 'high'
                         ? colors.danger
                         : task.priority === 'medium'
-                        ? colors.warning
-                        : colors.textSecondary,
+                          ? colors.warning
+                          : colors.textSecondary,
                   },
                 ]}
               >
@@ -322,10 +322,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 style={[
                   styles.detailValue,
                   overdue &&
-                    !isCompleted && {
-                      color: colors.danger,
-                      fontWeight: 'bold',
-                    },
+                  !isCompleted && {
+                    color: colors.danger,
+                    fontWeight: 'bold',
+                  },
                   !overdue && { color: colors.text },
                 ]}
               >
