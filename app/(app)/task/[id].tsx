@@ -6,15 +6,15 @@ import {
   Alert,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { useTasks, useTheme } from '../../src/hooks';
-import { Screen, AppButton, EmptyState } from '../../src/components/ui';
-import { spacing } from '../../src/theme/spacing';
+import { useTasks, useTheme } from '../../../src/hooks';
+import { Screen, AppButton, EmptyState } from '../../../src/components/ui';
+import { spacing } from '../../../src/theme/spacing';
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
   formatDate,
   isTaskOverdue,
-} from '../../src/utils/task';
+} from '../../../src/utils/task';
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -43,6 +43,25 @@ const formatYMD = (d: Date): string => {
   return `${y}-${m}-${day}`;
 };
 
+function parseInitialDate(selectedDate?: string) {
+  if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
+    const d = new Date(selectedDate);
+    if (!isNaN(d.getTime())) {
+      return {
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        selected: selectedDate,
+      };
+    }
+  }
+  const today = new Date();
+  return {
+    year: today.getFullYear(),
+    month: today.getMonth(),
+    selected: selectedDate || '',
+  };
+}
+
 export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   visible,
   onClose,
@@ -50,40 +69,37 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   selectedDate,
   title = 'Выбор срока сдачи',
 }) => {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      {visible ? (
+        <DatePickerModalContent
+          onClose={onClose}
+          onSelectDate={onSelectDate}
+          selectedDate={selectedDate}
+          title={title}
+        />
+      ) : null}
+    </Modal>
+  );
+};
+
+const DatePickerModalContent: React.FC<Omit<DatePickerModalProps, 'visible'>> = ({
+  onClose,
+  onSelectDate,
+  selectedDate,
+  title = 'Выбор срока сдачи',
+}) => {
   const { colors } = useTheme();
+  const [initialDate] = useState(() => parseInitialDate(selectedDate));
 
-  // Определение начального месяца и года
-  const parseInitialDate = () => {
-    if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
-      const d = new Date(selectedDate);
-      if (!isNaN(d.getTime())) {
-        return {
-          year: d.getFullYear(),
-          month: d.getMonth(),
-          selected: selectedDate,
-        };
-      }
-    }
-    const today = new Date();
-    return {
-      year: today.getFullYear(),
-      month: today.getMonth(),
-      selected: selectedDate || '',
-    };
-  };
-
-  const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear());
-  const [currentMonth, setCurrentMonth] = useState<number>(new Date().getMonth());
-  const [internalSelected, setInternalSelected] = useState<string>(selectedDate || '');
-
-  useEffect(() => {
-    if (visible) {
-      const init = parseInitialDate();
-      setCurrentYear(init.year);
-      setCurrentMonth(init.month);
-      setInternalSelected(init.selected);
-    }
-  }, [visible, selectedDate]);
+  const [currentYear, setCurrentYear] = useState<number>(initialDate.year);
+  const [currentMonth, setCurrentMonth] = useState<number>(initialDate.month);
+  const [internalSelected, setInternalSelected] = useState<string>(initialDate.selected);
 
   const todayStr = formatYMD(new Date());
 
@@ -145,12 +161,6 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable
           style={[
@@ -334,7 +344,6 @@ export const DatePickerModal: React.FC<DatePickerModalProps> = ({
           </View>
         </Pressable>
       </Pressable>
-    </Modal>
   );
 };
 

@@ -12,8 +12,8 @@ import Animated, {
   FadeOutLeft,
   LinearTransition,
 } from 'react-native-reanimated';
-import { Task, TaskStatus } from '../src/types/task';
-import { SwipeableTaskCard } from '../src/components/task/SwipeableTaskCard';
+import { Task, TaskStatus } from '../../src/types/task';
+import { SwipeableTaskCard } from '../../src/components/task/SwipeableTaskCard';
 import {
   Screen,
   AppButton,
@@ -21,10 +21,10 @@ import {
   EmptyState,
   ProgressBar,
   UndoSnackbar,
-} from '../src/components/ui';
-import { useTasks, useTheme } from '../src/hooks';
-import { spacing } from '../src/theme/spacing';
-import { countTasksByStatus, filterTasks } from '../src/utils/task';
+} from '../../src/components/ui';
+import { useTasks, useTheme } from '../../src/hooks';
+import { spacing } from '../../src/theme/spacing';
+import { countTasksByStatus, filterTasks } from '../../src/utils/task';
 
 export default function HomeScreen() {
   const { tasks, toggleTaskStatus, removeTask, restoreTask } = useTasks();

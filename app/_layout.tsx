@@ -1,17 +1,19 @@
 import React from 'react';
-import { Stack, router } from 'expo-router';
-import { View, ActivityIndicator, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { Stack } from 'expo-router';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '../src/context/ThemeContext';
-import { useTheme } from '../src/hooks/useTheme';
+import { AuthProvider } from '../src/auth/AuthContext';
 import { TasksProvider } from '../src/context/TasksContext';
-import { spacing } from '../src/theme/spacing';
+import { useTheme, useAuth } from '../src/hooks';
 
 function RootLayoutNav() {
-  const { colors, theme, isLoading } = useTheme();
+  const { colors, theme, isLoading: isThemeLoading } = useTheme();
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
-  if (isLoading) {
+  // Ждём завершения загрузки темы и проверки сохранённой сессии через /auth/me
+  if (isThemeLoading || isAuthLoading) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -24,60 +26,19 @@ function RootLayoutNav() {
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: {
-            backgroundColor: colors.card,
-          },
-          headerTintColor: colors.text,
-          headerTitleStyle: {
-            fontWeight: 'bold',
-          },
+          headerShown: false,
           contentStyle: {
             backgroundColor: colors.background,
           },
         }}
       >
-        <Stack.Screen
-          name="index"
-          options={{
-            title: 'Campus Planner',
-            headerRight: () => (
-              <TouchableOpacity
-                onPress={() => router.push('/settings')}
-                style={styles.headerButton}
-                accessibilityRole="button"
-                accessibilityLabel="Настройки"
-              >
-                <Text style={[styles.headerButtonText, { color: colors.primary }]}>
-                  Настройки
-                </Text>
-              </TouchableOpacity>
-            ),
-          }}
-        />
-        <Stack.Screen
-          name="task/new"
-          options={{
-            title: 'Новая задача',
-          }}
-        />
-        <Stack.Screen
-          name="task/[id]"
-          options={{
-            title: 'Детали задачи',
-          }}
-        />
-        <Stack.Screen
-          name="task/edit/[id]"
-          options={{
-            title: 'Редактирование',
-          }}
-        />
-        <Stack.Screen
-          name="settings"
-          options={{
-            title: 'Настройки',
-          }}
-        />
+        <Stack.Protected guard={!isAuthenticated} redirectTo="/">
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={isAuthenticated} redirectTo="/login">
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
       </Stack>
     </>
   );
@@ -87,9 +48,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
-        <TasksProvider>
-          <RootLayoutNav />
-        </TasksProvider>
+        <AuthProvider>
+          <TasksProvider>
+            <RootLayoutNav />
+          </TasksProvider>
+        </AuthProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );
@@ -100,13 +63,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerButton: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  headerButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
 });

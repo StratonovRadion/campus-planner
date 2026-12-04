@@ -1,19 +1,89 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../src/hooks/useTheme';
-import { ThemeMode } from '../src/types/theme';
-import { Screen, AppButton } from '../src/components/ui';
-import { spacing } from '../src/theme/spacing';
+import React, { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { useAuth, useTheme } from '../../src/hooks';
+import { ThemeMode } from '../../src/types/theme';
+import { Screen, AppButton } from '../../src/components/ui';
+import { spacing } from '../../src/theme/spacing';
 
 export default function SettingsScreen() {
   const { theme, setTheme, colors } = useTheme();
+  const { user, signOut } = useAuth();
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   const handleSelectTheme = (mode: ThemeMode) => {
     setTheme(mode);
   };
 
+  const handleSignOut = () => {
+    if (isSigningOut) return;
+
+    Alert.alert('Выход из аккаунта', 'Вы уверены, что хотите выйти?', [
+      { text: 'Отмена', style: 'cancel' },
+      {
+        text: 'Выйти',
+        style: 'destructive',
+        onPress: async () => {
+          setIsSigningOut(true);
+          try {
+            await signOut();
+          } finally {
+            setIsSigningOut(false);
+          }
+        },
+      },
+    ]);
+  };
+
   return (
     <Screen scrollable>
+      {user ? (
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Учётная запись
+          </Text>
+          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+            Текущая активная сессия пользователя
+          </Text>
+
+          <View
+            style={[
+              styles.previewBox,
+              {
+                backgroundColor: colors.statBg,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View>
+              <Text style={[styles.userName, { color: colors.text }]}>
+                {user.name}
+              </Text>
+              <Text style={[styles.userLogin, { color: colors.textSecondary }]}>
+                @{user.login}
+              </Text>
+            </View>
+          </View>
+
+          <AppButton
+            title="Выйти"
+            onPress={handleSignOut}
+            variant="danger"
+            size="md"
+            loading={isSigningOut}
+            disabled={isSigningOut}
+            style={styles.signOutButton}
+          />
+        </View>
+      ) : null}
+
       <View
         style={[
           styles.card,
@@ -72,6 +142,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: spacing.md,
+    marginBottom: spacing.md,
   },
   sectionTitle: {
     fontSize: 16,
@@ -81,6 +152,17 @@ const styles = StyleSheet.create({
   sectionSubtitle: {
     fontSize: 13,
     marginBottom: spacing.md,
+  },
+  userName: {
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+  userLogin: {
+    fontSize: 13,
+    marginTop: 2,
+  },
+  signOutButton: {
+    marginTop: spacing.md,
   },
   themeOptions: {
     gap: spacing.sm,
