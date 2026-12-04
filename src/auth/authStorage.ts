@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
-export const ACCESS_TOKEN_STORAGE_KEY = 'campus-planner.access-token';
+export const ACCESS_TOKEN_STORAGE_KEY = 'campus-planner.access-tokenRAD';
 
 export async function saveToken(token: string): Promise<void> {
   try {
