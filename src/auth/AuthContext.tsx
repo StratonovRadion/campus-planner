@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { LoginInput, User } from '../types/auth';
 import { signIn as apiSignIn, getCurrentUser, ApiError } from '../api/auth';
+import { queryClient } from '../api/queryClient';
 import { saveToken, readToken, removeToken } from './authStorage';
 
 export interface AuthContextType {
@@ -85,6 +86,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signIn = useCallback(async (credentials: LoginInput) => {
     const response = await apiSignIn(credentials);
+    queryClient.clear();
     await saveToken(response.accessToken);
     setAccessToken(response.accessToken);
     setUser(response.user);
@@ -93,6 +95,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signOut = useCallback(async () => {
     await removeToken();
+    queryClient.clear();
     setAccessToken(null);
     setUser(null);
     setSessionError(null);

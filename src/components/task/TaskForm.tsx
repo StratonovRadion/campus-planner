@@ -20,9 +20,10 @@ import {
 
 export interface TaskFormProps {
   initialValues?: Partial<TaskFormData>;
-  onSubmit: (data: TaskFormData) => void;
+  onSubmit: (data: TaskFormData) => void | Promise<void>;
   submitButtonText?: string;
   isEditing?: boolean;
+  isSubmitting?: boolean;
 }
 
 const PRIORITIES: { key: TaskPriority; label: string }[] = [
@@ -38,11 +39,27 @@ const formatYMD = (d: Date): string => {
   return `${y}-${m}-${day}`;
 };
 
+function isValidCalendarDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [yearStr, monthStr, dayStr] = dateStr.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+
+  const date = new Date(year, month - 1, day);
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() + 1 === month &&
+    date.getDate() === day
+  );
+}
+
 export const TaskForm: React.FC<TaskFormProps> = ({
   initialValues,
   onSubmit,
   submitButtonText,
   isEditing = false,
+  isSubmitting = false,
 }) => {
   const { colors } = useTheme();
 
@@ -120,7 +137,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         title,
         subject,
         priority,
-        dueDate: dueDate.trim() || undefined,
+        dueDate: dueDate.trim() || null,
       });
     } else {
       clearTaskDraft();
@@ -128,6 +145,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   }, [title, subject, priority, dueDate, isEditing, isDraftLoaded]);
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
+
     const trimmedTitle = title.trim();
     const trimmedSubject = subject.trim();
     const trimmedDueDate = dueDate.trim();
@@ -140,18 +159,20 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
     if (!trimmedTitle) {
       newErrors.title = 'Введите название задачи';
+    } else if (trimmedTitle.length > 120) {
+      newErrors.title = 'Название не должно превышать 120 символов';
     }
 
     if (!trimmedSubject) {
       newErrors.subject = 'Укажите предмет';
+    } else if (trimmedSubject.length > 80) {
+      newErrors.subject = 'Название предмета не должно превышать 80 символов';
     }
 
-    // Проверка формата даты (ГГГГ-ММ-ДД), если она введена
-    if (trimmedDueDate) {
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-      if (!dateRegex.test(trimmedDueDate) || isNaN(new Date(trimmedDueDate).getTime())) {
-        newErrors.dueDate = 'Формат даты должен быть ГГГГ-ММ-ДД (например, 2026-12-31)';
-      }
+    // Проверка формата и существования календарной даты (ГГГГ-ММ-ДД)
+    if (trimmedDueDate && !isValidCalendarDate(trimmedDueDate)) {
+      newErrors.dueDate =
+        'Укажите корректную дату в формате ГГГГ-ММ-ДД (например, 2026-12-31)';
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -164,15 +185,16 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       await clearTaskDraft();
     }
 
-    onSubmit({
+    await onSubmit({
       title: trimmedTitle,
       subject: trimmedSubject,
       priority,
-      dueDate: trimmedDueDate || undefined,
+      dueDate: trimmedDueDate || null,
     });
   };
 
   const setPresetDate = (daysOffset: number) => {
+    if (isSubmitting) return;
     const d = new Date();
     d.setDate(d.getDate() + daysOffset);
     setDueDate(formatYMD(d));
@@ -181,8 +203,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     }
   };
 
-  const buttonText =
+  const baseButtonText =
     submitButtonText || (isEditing ? 'Сохранить изменения' : 'Создать задачу');
+  const buttonText = isSubmitting ? 'Сохранение…' : baseButtonText;
 
   return (
     <View
@@ -201,7 +224,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       {/* Поле Название с использованием AppInput */}
       <AppInput
         label="Название задачи *"
-        placeholder="Например, Лабораторная работа №3"
+        placeholder="Например, Лабораторная работа №7"
         value={title}
         onChangeText={(text) => {
           setTitle(text);
@@ -210,6 +233,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           }
         }}
         error={errors.title}
+        editable={!isSubmitting}
       />
 
       {/* Поле Предмет с использованием AppInput */}
@@ -224,12 +248,13 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           }
         }}
         error={errors.subject}
+        editable={!isSubmitting}
       />
 
       {/* Срок сдачи (dueDate) с вводом текста и кнопкой выбора из календаря */}
       <AppInput
         label="Срок сдачи (необязательно)"
-        placeholder="ГГГГ-ММ-ДД, например 2026-12-01"
+        placeholder="ГГГГ-ММ-ДД, например 2026-12-15"
         value={dueDate}
         onChangeText={(text) => {
           setDueDate(text);
@@ -239,10 +264,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         }}
         error={errors.dueDate}
         hint="Введите дату вручную или нажмите на календарь"
+        editable={!isSubmitting}
         rightAccessory={
           <TouchableOpacity
             style={styles.calendarIconButton}
-            onPress={() => setIsCalendarVisible(true)}
+            onPress={() => !isSubmitting && setIsCalendarVisible(true)}
+            disabled={isSubmitting}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel="Открыть календарь для выбора даты"
@@ -255,32 +282,50 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       {/* Быстрые чипы для быстрого выбора дедлайна */}
       <View style={styles.quickDateRow}>
         <TouchableOpacity
-          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          style={[
+            styles.quickDateChip,
+            { backgroundColor: colors.filterInactiveBg, borderColor: colors.border },
+          ]}
           onPress={() => setIsCalendarVisible(true)}
+          disabled={isSubmitting}
           activeOpacity={0.7}
         >
-          <Text style={[styles.quickDateText, { color: colors.primary }]}>📅 Календарь</Text>
+          <Text style={[styles.quickDateText, { color: colors.primary }]}>
+            📅 Календарь
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          style={[
+            styles.quickDateChip,
+            { backgroundColor: colors.filterInactiveBg, borderColor: colors.border },
+          ]}
           onPress={() => setPresetDate(0)}
+          disabled={isSubmitting}
           activeOpacity={0.7}
         >
           <Text style={[styles.quickDateText, { color: colors.text }]}>Сегодня</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          style={[
+            styles.quickDateChip,
+            { backgroundColor: colors.filterInactiveBg, borderColor: colors.border },
+          ]}
           onPress={() => setPresetDate(1)}
+          disabled={isSubmitting}
           activeOpacity={0.7}
         >
           <Text style={[styles.quickDateText, { color: colors.text }]}>Завтра</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+          style={[
+            styles.quickDateChip,
+            { backgroundColor: colors.filterInactiveBg, borderColor: colors.border },
+          ]}
           onPress={() => setPresetDate(7)}
+          disabled={isSubmitting}
           activeOpacity={0.7}
         >
           <Text style={[styles.quickDateText, { color: colors.text }]}>+1 неделя</Text>
@@ -288,8 +333,12 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
         {dueDate ? (
           <TouchableOpacity
-            style={[styles.quickDateChip, { backgroundColor: colors.filterInactiveBg, borderColor: colors.border }]}
+            style={[
+              styles.quickDateChip,
+              { backgroundColor: colors.filterInactiveBg, borderColor: colors.border },
+            ]}
             onPress={() => setDueDate('')}
+            disabled={isSubmitting}
             activeOpacity={0.7}
           >
             <Text style={[styles.quickDateText, { color: colors.danger }]}>✕</Text>
@@ -331,6 +380,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   },
                 ]}
                 onPress={() => setPriority(item.key)}
+                disabled={isSubmitting}
                 activeOpacity={0.7}
               >
                 <Text
@@ -356,6 +406,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         onPress={handleSubmit}
         variant="primary"
         size="md"
+        loading={isSubmitting}
+        disabled={isSubmitting}
         style={styles.submitButton}
       />
     </View>

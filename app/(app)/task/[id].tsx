@@ -4,9 +4,16 @@ import {
   Text,
   View,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
-import { useTasks, useTheme } from '../../../src/hooks';
+import { ApiError } from '../../../src/api/client';
+import {
+  useDeleteTaskMutation,
+  useTaskDetailQuery,
+  useUpdateTaskMutation,
+} from '../../../src/features/tasks/useTasksQuery';
+import { useTheme } from '../../../src/hooks';
 import { Screen, AppButton, EmptyState } from '../../../src/components/ui';
 import { spacing } from '../../../src/theme/spacing';
 import {
@@ -18,10 +25,49 @@ import {
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getTaskById, toggleTaskStatus, removeTask } = useTasks();
   const { colors } = useTheme();
 
-  const task = id ? getTaskById(id) : undefined;
+  const detailQuery = useTaskDetailQuery(id);
+  const updateMutation = useUpdateTaskMutation();
+  const deleteMutation = useDeleteTaskMutation();
+
+  const task = detailQuery.data;
+
+  if (detailQuery.isLoading) {
+    return (
+      <Screen contentContainerStyle={styles.centered}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Загрузка задачи…
+        </Text>
+      </Screen>
+    );
+  }
+
+  if (detailQuery.isError) {
+    const isNotFound =
+      detailQuery.error instanceof ApiError && detailQuery.error.status === 404;
+
+    return (
+      <Screen>
+        <EmptyState
+          symbol={isNotFound ? '🔍' : '⚠️'}
+          title={isNotFound ? 'Задача не найдена' : 'Ошибка загрузки'}
+          description={
+            isNotFound
+              ? 'Возможно, запись была удалена или передан неверный идентификатор.'
+              : detailQuery.error instanceof Error
+                ? detailQuery.error.message
+                : 'Не удалось загрузить задачу.'
+          }
+          actionTitle={isNotFound ? 'Вернуться к списку' : 'Повторить'}
+          onAction={
+            isNotFound ? () => router.back() : () => detailQuery.refetch()
+          }
+        />
+      </Screen>
+    );
+  }
 
   if (!task) {
     return (
@@ -39,22 +85,55 @@ export default function TaskDetailScreen() {
 
   const isCompleted = task.status === 'completed';
   const overdue = isTaskOverdue(task);
+  const isBusy = updateMutation.isPending || deleteMutation.isPending;
+
+  const handleToggleStatus = async () => {
+    if (isBusy) return;
+    try {
+      await updateMutation.mutateAsync({
+        id: task.id,
+        input: { status: isCompleted ? 'active' : 'completed' },
+      });
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) {
+        Alert.alert(
+          'Ошибка',
+          error instanceof Error
+            ? error.message
+            : 'Не удалось обновить статус задачи.'
+        );
+      }
+    }
+  };
 
   const handleDelete = () => {
+    if (isBusy) return;
     Alert.alert('Удаление задачи', `Вы уверены, что хотите удалить «${task.title}»?`, [
       { text: 'Отмена', style: 'cancel' },
       {
         text: 'Удалить',
         style: 'destructive',
-        onPress: () => {
-          removeTask(task.id);
-          router.back();
+        onPress: async () => {
+          try {
+            await deleteMutation.mutateAsync(task.id);
+            router.back();
+          } catch (error) {
+            if (!(error instanceof ApiError && error.status === 401)) {
+              Alert.alert(
+                'Ошибка',
+                error instanceof Error
+                  ? error.message
+                  : 'Не удалось удалить задачу.'
+              );
+            }
+          }
         },
       },
     ]);
   };
 
   const handleEdit = () => {
+    if (isBusy) return;
     router.push({
       pathname: '/task/edit/[id]',
       params: { id: task.id },
@@ -133,6 +212,7 @@ export default function TaskDetailScreen() {
                 style={[
                   styles.fieldValue,
                   overdue && { color: colors.danger, fontWeight: 'bold' },
+                  !overdue && { color: colors.text },
                 ]}
               >
                 {formatDate(task.dueDate)} {overdue ? '(Просрочено!)' : ''}
@@ -154,15 +234,37 @@ export default function TaskDetailScreen() {
             </View>
           </>
         ) : null}
+
+        {task.updatedAt ? (
+          <>
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <View style={styles.fieldRow}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                Обновлено
+              </Text>
+              <Text style={[styles.dateValue, { color: colors.textSecondary }]}>
+                {formatDate(task.updatedAt)}
+              </Text>
+            </View>
+          </>
+        ) : null}
       </View>
 
       {/* Кнопки действий с использованием AppButton */}
       <View style={styles.actionsContainer}>
         <AppButton
-          title={isCompleted ? 'Вернуть в работу' : 'Отметить выполненной'}
-          onPress={() => toggleTaskStatus(task.id)}
+          title={
+            updateMutation.isPending
+              ? 'Сохранение…'
+              : isCompleted
+                ? 'Вернуть в работу'
+                : 'Отметить выполненной'
+          }
+          onPress={handleToggleStatus}
           variant={isCompleted ? 'secondary' : 'primary'}
           size="md"
+          loading={updateMutation.isPending}
+          disabled={isBusy}
         />
 
         <AppButton
@@ -170,13 +272,16 @@ export default function TaskDetailScreen() {
           onPress={handleEdit}
           variant="outline"
           size="md"
+          disabled={isBusy}
         />
 
         <AppButton
-          title="Удалить задачу"
+          title={deleteMutation.isPending ? 'Удаление…' : 'Удалить задачу'}
           onPress={handleDelete}
           variant="danger"
           size="md"
+          loading={deleteMutation.isPending}
+          disabled={isBusy}
         />
       </View>
     </Screen>
@@ -184,6 +289,15 @@ export default function TaskDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    marginTop: spacing.sm,
+    fontSize: 14,
+  },
   card: {
     borderWidth: 1,
     borderRadius: 12,

@@ -18,7 +18,7 @@ export async function getTaskDraft(): Promise<TaskFormData | null> {
         title: typeof parsed.title === 'string' ? parsed.title : '',
         subject: typeof parsed.subject === 'string' ? parsed.subject : '',
         priority,
-        dueDate: typeof parsed.dueDate === 'string' ? parsed.dueDate : undefined,
+        dueDate: typeof parsed.dueDate === 'string' && parsed.dueDate ? parsed.dueDate : null,
       };
     }
     return null;

@@ -72,10 +72,10 @@ export function filterTasksByStatus(
  * Завершенные задачи не считаются просроченными.
  */
 export function isTaskOverdue(
-  dueDateOrTask?: string | Task,
+  dueDateOrTask?: string | null | Task,
   explicitStatus?: TaskStatus
 ): boolean {
-  let dueDate: string | undefined;
+  let dueDate: string | null | undefined;
   let status: TaskStatus = 'active';
 
   if (typeof dueDateOrTask === 'object' && dueDateOrTask !== null) {
@@ -151,7 +151,7 @@ export function filterTasks(
 /**
  * Форматирует строковую дату в локализованный читаемый вид (ДД.ММ.ГГГГ).
  */
-export function formatDate(dateString?: string): string {
+export function formatDate(dateString?: string | null): string {
   if (!dateString) return '';
   const date = new Date(dateString);
   if (isNaN(date.getTime())) return dateString;

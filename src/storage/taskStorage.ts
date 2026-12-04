@@ -11,7 +11,8 @@ interface LegacyTask {
   isCompleted?: boolean;
   status?: TaskStatus;
   createdAt?: string;
-  dueDate?: string;
+  updatedAt?: string;
+  dueDate?: string | null;
 }
 
 export async function getStoredTasks(): Promise<Task[] | null> {
@@ -21,7 +22,6 @@ export async function getStoredTasks(): Promise<Task[] | null> {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return null;
 
-    // Миграция данных: приведение старых задач (с isCompleted) к новой модели ЛР №3
     const migrated: Task[] = parsed.map((item: LegacyTask, index: number) => {
       let status: TaskStatus = 'active';
       if (item.status === 'active' || item.status === 'completed') {
@@ -35,6 +35,11 @@ export async function getStoredTasks(): Promise<Task[] | null> {
           ? item.createdAt
           : new Date(Date.now() - index * 86400000).toISOString();
 
+      const updatedAt =
+        typeof item.updatedAt === 'string' && item.updatedAt
+          ? item.updatedAt
+          : createdAt;
+
       return {
         id: String(item.id),
         title: String(item.title || ''),
@@ -45,7 +50,8 @@ export async function getStoredTasks(): Promise<Task[] | null> {
             : 'medium',
         status,
         createdAt,
-        dueDate: typeof item.dueDate === 'string' ? item.dueDate : undefined,
+        updatedAt,
+        dueDate: typeof item.dueDate === 'string' && item.dueDate ? item.dueDate : null,
       };
     });
 
