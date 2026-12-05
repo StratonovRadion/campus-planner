@@ -16,8 +16,9 @@ import Animated, {
   LinearTransition,
 } from 'react-native-reanimated';
 import { ApiError } from '../../src/api/client';
-import { Task } from '../../src/types/task';
+import { Task, TaskFilter } from '../../src/types/task';
 import { SwipeableTaskCard } from '../../src/components/task/SwipeableTaskCard';
+import { TaskSortBar } from '../../src/components/task/TaskSortBar';
 import {
   Screen,
   AppButton,
@@ -34,10 +35,22 @@ import {
   useUpdateTaskMutation,
 } from '../../src/features/tasks/useTasksQuery';
 import { spacing } from '../../src/theme/spacing';
-import { countTasksByStatus, filterTasks } from '../../src/utils/task';
+import {
+  applyTaskSort,
+  countTasksByStatus,
+  filterTasks,
+  hasTasksWithDeadline,
+} from '../../src/utils/task';
 
 export default function HomeScreen() {
-  const { filter, setFilter, searchQuery, setSearchQuery } = useTasks();
+  const {
+    filter,
+    setFilter,
+    sortBy,
+    setSortBy,
+    searchQuery,
+    setSearchQuery,
+  } = useTasks();
   const { colors } = useTheme();
   const { createdId } = useLocalSearchParams<{ createdId?: string }>();
 
@@ -57,11 +70,17 @@ export default function HomeScreen() {
   // Подсчёт общей статистики через чистую функцию
   const { total, active, completed } = countTasksByStatus(allTasks);
 
-  // Локальный поиск по загруженному с сервера списку
-  const displayedTasks = filterTasks(serverTasks, {
+  // Локальный поиск и индивидуальная функция: сортировка по дедлайну
+  const searchedTasks = filterTasks(serverTasks, {
     query: searchQuery,
     status: 'all',
   });
+  const displayedTasks = applyTaskSort(searchedTasks, sortBy);
+
+  const showNoDeadlinesNotice =
+    sortBy !== 'default' &&
+    displayedTasks.length > 0 &&
+    !hasTasksWithDeadline(displayedTasks);
 
   const handleToggleStatus = async (id: string) => {
     const target =
@@ -154,6 +173,18 @@ export default function HomeScreen() {
   const isInitialLoading = tasksQuery.isLoading && !tasksQuery.data;
   const isManualRefreshing = tasksQuery.isRefetching && !tasksQuery.isLoading;
 
+  const statItems = [
+    { key: 'total', value: total, label: 'Всего' },
+    { key: 'active', value: active, label: 'Активные' },
+    { key: 'completed', value: completed, label: 'Выполненные' },
+  ];
+
+  const filterTabs: { key: TaskFilter; label: string }[] = [
+    { key: 'all', label: `Все (${total})` },
+    { key: 'active', label: `Активные (${active})` },
+    { key: 'completed', label: `Выполненные (${completed})` },
+  ];
+
   const renderHeader = () => (
     <View style={styles.header}>
       {/* Кнопка создания задачи */}
@@ -190,134 +221,79 @@ export default function HomeScreen() {
 
       {/* Статистические показатели */}
       <View style={styles.statsRow}>
-        <View
-          style={[
-            styles.statBox,
-            { backgroundColor: colors.statBg, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.statNumber, { color: colors.text }]}>{total}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            Всего
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.statBox,
-            { backgroundColor: colors.statBg, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.statNumber, { color: colors.text }]}>{active}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            Активные
-          </Text>
-        </View>
-
-        <View
-          style={[
-            styles.statBox,
-            { backgroundColor: colors.statBg, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.statNumber, { color: colors.text }]}>
-            {completed}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            Выполненные
-          </Text>
-        </View>
+        {statItems.map((stat) => (
+          <View
+            key={stat.key}
+            style={[
+              styles.statBox,
+              { backgroundColor: colors.statBg, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.statNumber, { color: colors.text }]}>
+              {stat.value}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+              {stat.label}
+            </Text>
+          </View>
+        ))}
       </View>
 
-      {/* Вкладки серверной фильтрации */}
+      {/* Вкладки серверной фильтрации и сортировка по дедлайну */}
       <View style={styles.filterSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
           Список задач ({displayedTasks.length})
         </Text>
         <View style={styles.filterRow}>
-          <TouchableOpacity
-            style={[
-              styles.filterButton,
-              {
-                backgroundColor:
-                  filter === 'all' ? colors.primary : colors.filterInactiveBg,
-                borderColor: filter === 'all' ? colors.primary : colors.border,
-              },
-            ]}
-            onPress={() => setFilter('all')}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === 'all' }}
-          >
-            <Text
-              style={[
-                styles.filterButtonText,
-                {
-                  color: filter === 'all' ? colors.primaryText : colors.text,
-                  fontWeight: filter === 'all' ? 'bold' : 'normal',
-                },
-              ]}
-            >
-              Все ({total})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterButton,
-              {
-                backgroundColor:
-                  filter === 'active' ? colors.primary : colors.filterInactiveBg,
-                borderColor:
-                  filter === 'active' ? colors.primary : colors.border,
-              },
-            ]}
-            onPress={() => setFilter('active')}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === 'active' }}
-          >
-            <Text
-              style={[
-                styles.filterButtonText,
-                {
-                  color: filter === 'active' ? colors.primaryText : colors.text,
-                  fontWeight: filter === 'active' ? 'bold' : 'normal',
-                },
-              ]}
-            >
-              Активные ({active})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterButton,
-              {
-                backgroundColor:
-                  filter === 'completed'
-                    ? colors.primary
-                    : colors.filterInactiveBg,
-                borderColor:
-                  filter === 'completed' ? colors.primary : colors.border,
-              },
-            ]}
-            onPress={() => setFilter('completed')}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === 'completed' }}
-          >
-            <Text
-              style={[
-                styles.filterButtonText,
-                {
-                  color: filter === 'completed' ? colors.primaryText : colors.text,
-                  fontWeight: filter === 'completed' ? 'bold' : 'normal',
-                },
-              ]}
-            >
-              Выполненные ({completed})
-            </Text>
-          </TouchableOpacity>
+          {filterTabs.map((tab) => {
+            const isSelected = filter === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[
+                  styles.filterButton,
+                  {
+                    backgroundColor: isSelected
+                      ? colors.primary
+                      : colors.filterInactiveBg,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => setFilter(tab.key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isSelected }}
+              >
+                <Text
+                  style={[
+                    styles.filterButtonText,
+                    {
+                      color: isSelected ? colors.primaryText : colors.text,
+                      fontWeight: isSelected ? 'bold' : 'normal',
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
+
+        <TaskSortBar value={sortBy} onChange={setSortBy} />
       </View>
+
+      {showNoDeadlinesNotice ? (
+        <View
+          style={[
+            styles.infoNotice,
+            { backgroundColor: colors.badgeBg, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.infoNoticeText, { color: colors.textSecondary }]}>
+            📅 У текущих задач не задан срок сдачи — применён исходный порядок.
+          </Text>
+        </View>
+      ) : null}
 
       {deleteMutation.isPending ? (
         <View
@@ -502,6 +478,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   filterButtonText: {
+    fontSize: 12,
+  },
+  infoNotice: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 2,
+    marginBottom: spacing.xs,
+  },
+  infoNoticeText: {
     fontSize: 12,
   },
   statusNotice: {

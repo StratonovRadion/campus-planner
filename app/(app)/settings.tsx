@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { useAuth, useTheme } from '../../src/hooks';
+import { useAuth, useTasks, useTheme } from '../../src/hooks';
 import { ThemeMode } from '../../src/types/theme';
 import { Screen, AppButton } from '../../src/components/ui';
 import { spacing } from '../../src/theme/spacing';
@@ -8,6 +8,7 @@ import { spacing } from '../../src/theme/spacing';
 export default function SettingsScreen() {
   const { theme, setTheme, colors } = useTheme();
   const { user, signOut } = useAuth();
+  const { resetFilters } = useTasks();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const handleSelectTheme = (mode: ThemeMode) => {
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
         onPress: async () => {
           setIsSigningOut(true);
           try {
+            resetFilters();
             await signOut();
           } finally {
             setIsSigningOut(false);

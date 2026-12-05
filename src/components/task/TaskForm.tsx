@@ -20,7 +20,7 @@ import {
 
 export interface TaskFormProps {
   initialValues?: Partial<TaskFormData>;
-  onSubmit: (data: TaskFormData) => void | Promise<void>;
+  onSubmit: (data: TaskFormData) => void | boolean | Promise<void | boolean>;
   submitButtonText?: string;
   isEditing?: boolean;
   isSubmitting?: boolean;
@@ -181,16 +181,16 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       return;
     }
 
-    if (!isEditing) {
-      await clearTaskDraft();
-    }
-
-    await onSubmit({
+    const result = await onSubmit({
       title: trimmedTitle,
       subject: trimmedSubject,
       priority,
       dueDate: trimmedDueDate || null,
     });
+
+    if (!isEditing && result !== false) {
+      await clearTaskDraft();
+    }
   };
 
   const setPresetDate = (daysOffset: number) => {

@@ -36,7 +36,13 @@ export async function signIn(credentials: LoginInput): Promise<LoginResponse> {
     throw new ApiError(message, response.status);
   }
 
-  const data: unknown = await response.json();
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('Сервер вернул некорректный ответ при авторизации.');
+  }
+
   if (
     !data ||
     typeof data !== 'object' ||
@@ -63,7 +69,13 @@ export async function getCurrentUser(token: string): Promise<User> {
     throw new ApiError(message, response.status);
   }
 
-  const data: unknown = await response.json();
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('Сервер вернул некорректные данные пользователя.');
+  }
+
   if (!data || typeof data !== 'object' || !(data as UserResponse).user) {
     throw new Error('Сервер вернул некорректные данные пользователя.');
   }

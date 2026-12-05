@@ -1,4 +1,4 @@
-import { Task, TaskPriority, TaskStatus } from '../types/task';
+import { Task, TaskPriority, TaskSortOption, TaskStatus } from '../types/task';
 
 export const PRIORITY_WEIGHTS: Record<TaskPriority, number> = {
   high: 3,
@@ -15,6 +15,12 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
 export const STATUS_LABELS: Record<TaskStatus, string> = {
   active: 'В процессе',
   completed: 'Выполнена',
+};
+
+export const SORT_LABELS: Record<TaskSortOption, string> = {
+  default: 'По умолчанию',
+  deadlineAsc: 'Дедлайн ↑',
+  deadlineDesc: 'Дедлайн ↓',
 };
 
 /**
@@ -161,4 +167,61 @@ export function formatDate(dateString?: string | null): string {
   const year = date.getFullYear();
 
   return `${day}.${month}.${year}`;
+}
+
+/**
+ * Преобразует строковый срок сдачи в timestamp для корректного сравнения.
+ * Возвращает null, если срок отсутствует или некорректен.
+ */
+function getDeadlineTimestamp(dueDate: string | null): number | null {
+  if (!dueDate) return null;
+  const parsed = Date.parse(dueDate);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+/**
+ * Сортирует задачи по дедлайну (dueDate).
+ * Задачи без указанного срока сдачи всегда располагаются в конце списка.
+ * При одинаковом сроке сдачи более новые задачи (по createdAt) идут первыми.
+ */
+export function sortTasksByDeadline(
+  tasks: Task[],
+  order: 'asc' | 'desc' = 'asc'
+): Task[] {
+  return [...tasks].sort((a, b) => {
+    const timeA = getDeadlineTimestamp(a.dueDate);
+    const timeB = getDeadlineTimestamp(b.dueDate);
+
+    if (timeA === null && timeB === null) {
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    }
+    if (timeA === null) return 1;
+    if (timeB === null) return -1;
+
+    if (timeA !== timeB) {
+      return order === 'asc' ? timeA - timeB : timeB - timeA;
+    }
+
+    return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  });
+}
+
+/**
+ * Применяет выбранный режим сортировки к списку задач.
+ */
+export function applyTaskSort(tasks: Task[], sortBy: TaskSortOption): Task[] {
+  if (sortBy === 'deadlineAsc') {
+    return sortTasksByDeadline(tasks, 'asc');
+  }
+  if (sortBy === 'deadlineDesc') {
+    return sortTasksByDeadline(tasks, 'desc');
+  }
+  return tasks;
+}
+
+/**
+ * Проверяет, есть ли в списке хотя бы одна задача с указанным дедлайном.
+ */
+export function hasTasksWithDeadline(tasks: Task[]): boolean {
+  return tasks.some((task) => Boolean(task.dueDate));
 }

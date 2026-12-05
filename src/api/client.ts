@@ -98,5 +98,9 @@ export async function authorizedRequest<T>(
     return undefined as T;
   }
 
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new Error('Сервер вернул ответ в некорректном формате.');
+  }
 }

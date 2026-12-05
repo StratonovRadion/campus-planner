@@ -38,6 +38,8 @@ export interface TaskResponse {
 export type TaskFilter = 'all' | TaskStatus;
 export type FilterType = TaskFilter;
 
+export type TaskSortOption = 'default' | 'deadlineAsc' | 'deadlineDesc';
+
 export interface TaskFormData {
   title: string;
   subject: string;

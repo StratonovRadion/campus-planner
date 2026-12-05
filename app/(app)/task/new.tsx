@@ -14,8 +14,8 @@ export default function NewTaskScreen() {
   const createMutation = useCreateTaskMutation();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleCreate = async (data: TaskFormData) => {
-    if (createMutation.isPending) return;
+  const handleCreate = async (data: TaskFormData): Promise<boolean> => {
+    if (createMutation.isPending) return false;
     setSubmitError(null);
 
     try {
@@ -27,6 +27,7 @@ export default function NewTaskScreen() {
       });
 
       router.replace({ pathname: '/', params: { createdId: created.id } });
+      return true;
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) {
         setSubmitError(
@@ -35,6 +36,7 @@ export default function NewTaskScreen() {
             : 'Не удалось создать задачу. Попробуйте ещё раз.'
         );
       }
+      return false;
     }
   };
 
